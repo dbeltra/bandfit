@@ -56,8 +56,8 @@ export const exercises = [
     ],
     mistake: 'Arquear la espalda arriba. Sube solo hasta donde llegues con los glúteos.',
     move: {
-      elbow: 0, palm: 'floor', reach: 0.24, a: { ...supine, hip: [92, 173], foot: [136, 178], hand: [92, 179] },
-      b: { hip: [79, 143], lean: -134, nod: 40, foot: [136, 178], hand: [90, 179] },
+      elbow: 0, palm: 'floor', reach: 0.24, a: { ...supine, hip: [92, 173], foot: [136, 178], hand: [91, 179] },
+      b: { hip: [87, 153], lean: -117.5, nod: 25, foot: [136, 178], hand: [91, 179] },
     },
   },
   {
@@ -99,9 +99,9 @@ export const exercises = [
     ],
     mistake: 'Levantar la cadera. Apriétala contra el suelo y usa una banda más suave.',
     move: {
-      free: 'leg', flare: 3, palm: 'floor', reach: 0.08, band: { from: 'foot', to: [4, 180] }, post: 'pole',
-      a: { hip: [96, 173], lean: 90, nod: -8, hand: [156, 178], foot: [16.5, 174], toe: [-12, 4], foot2: [16.5, 174], toe2: [-12, 4] },
-      b: { hip: [96, 173], lean: 90, nod: -8, hand: [156, 178], foot: [64, 131], toe: [-6, -10], foot2: [16.5, 174], toe2: [-12, 4] },
+      free: 'leg', flare: 6, palm: 'fold', reach: 0.15, band: { from: 'foot', to: [4, 180] }, post: 'pole',
+      a: { hip: [96, 173], lean: 90, curl: -14, nod: 4, hand: [163, 180], foot: [16.5, 174], toe: [-12, 4], foot2: [16.5, 174], toe2: [-12, 4] },
+      b: { hip: [96, 173], lean: 90, curl: -14, nod: 4, hand: [163, 180], foot: [64, 131], toe: [-6, -10], foot2: [16.5, 174], toe2: [-12, 4] },
     },
   },
   {

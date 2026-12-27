@@ -6,7 +6,9 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 const X = V(1, 0, 0), K = 0.0109;
 const at = ([x, y], side = 0) => V(side, (184 - y) * K, (x - 100) * K);
 const turn = deg => new T.Quaternion().setFromAxisAngle(X, deg * Math.PI / 180);
-const INK = '#2a2852', PINK = '#d4005f';
+// The exercise mat shows the body area.
+const MATS = { piernas: '#dcbf6c', pecho: '#de9d8b', espalda: '#8eacd4', brazos: '#b59fcd', abdomen: '#8cbd9f' }, MAT_WIDTH = 0.76;
+const INK = '#2a2852', PINK = '#b8325e';
 
 const ramp = new T.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, T.RedFormat);
 ramp.minFilter = ramp.magFilter = T.NearestFilter;
@@ -36,6 +38,7 @@ function setup() {
   sun.shadow.bias = -0.002;
   const floor = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({ opacity: 0.22, color: '#1d1b3a' }));
   floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.024;
   floor.receiveShadow = true;
   scene.add(sun, sun.target, floor);
 }
@@ -55,7 +58,7 @@ function dress(material, look) {
         if (h > ${f(look.top[0])} && h < 1.45 && w < 0.22 && dot(diffuseColor.rgb, vec3(0.33)) < 0.09) diffuseColor.rgb = vec3(0.9);
         if (w < 0.4 && h > ${f(look.leg)} && h < ${f(look.waist)}) diffuseColor.rgb = ink;
         if (h < 0.1) diffuseColor.rgb = h < 0.012 ? ink : vec3(0.95);
-        else if (h < 0.15) diffuseColor.rgb = vec3(0.65, 0.0, 0.11);`);
+        else if (h < 0.15) diffuseColor.rgb = vec3(0.479, 0.032, 0.112);`);
   };
 }
 
@@ -142,19 +145,25 @@ function apply(who, ex, t) {
     let wrist, bend;
     if (p.hand) {
       wrist = at(p.hand, s * (m.reach ?? 0.19) * (m.band ? looks[who.name].wide : 1));
-      bend = inPlane(root, wrist, p.elbow).addScaledVector(out, m.flare ?? 0.25);
+      if (p.elbow) bend = inPlane(root, wrist, p.elbow).addScaledVector(out, m.flare ?? 0.25);
+      else {
+        // A straight arm keeps its length and only aims at the hand, so the elbow never pops out.
+        const reach = R['upperarm' + side].pos.distanceTo(R['hand' + side].pos) * 0.985;
+        wrist = root.clone().addScaledVector(wrist.sub(root).normalize(), reach);
+        bend = out.clone();
+      }
     } else {
       wrist = B.Head.localToWorld(B.Head.worldToLocal(place(B.Head))).add(V(s * 0.13, 0.09, 0.03).applyQuaternion(turn(p.lean + p.curl + p.nod)));
       bend = V(s, 0, 0).add(V(0, 0, 0.35).applyQuaternion(turn(p.lean + p.curl)));
     }
     limb(who, 'upperarm' + side, 'lowerarm' + side, 'hand' + side, wrist, bend, V(s, 0, 0), V(0, 0, 1), -1);
     const hand = B['hand' + side];
-    if (m.palm === 'floor') setWorld(hand, basis(V(s * -0.12, 0, 1), V(0, -1, 0)).multiply(basis(V(s, 0, 0), V(0, -1, 0)).invert()).multiply(R['hand' + side].world));
+    if (m.palm === 'floor' || m.palm === 'fold') setWorld(hand, basis(m.palm === 'fold' ? V(-s, 0, 0.25) : V(s * -0.12, 0, 1), V(0, -1, 0)).multiply(basis(V(s, 0, 0), V(0, -1, 0)).invert()).multiply(R['hand' + side].world));
     else if (m.palm) {
       const axis = place(hand).sub(place(B['lowerarm' + side])).normalize();
       setWorld(hand, new T.Quaternion().setFromAxisAngle(axis, s * m.palm * Math.PI / 180).multiply(hand.getWorldQuaternion(new T.Quaternion())));
     }
-    const fist = m.palm === 'floor' ? 4 : m.band && !m.band.from ? 72 : p.hand ? 18 : 30;
+    const fist = m.palm === 'floor' || m.palm === 'fold' ? 4 : m.band && !m.band.from ? 72 : p.hand ? 18 : 30;
     const axis = V(0, 0, 1);
     for (const f of fingers) for (const i of ['01', '02', '03']) {
       const n = `${f}_${i}${side}`;
@@ -174,11 +183,15 @@ function span(mesh, a, b, r = 1) {
   mesh.quaternion.setFromUnitVectors(V(0, 1, 0), d.divideScalar(l));
   mesh.scale.set(r, l, r);
 }
-function props(who, ex) {
+function props(who, ex, [lo, hi]) {
   if (kitFor === who.name + ex.id) return;
   kitFor = who.name + ex.id;
   if (kit) { scene.remove(kit); kit.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   kit = new T.Group();
+  const mat = new T.Mesh(new T.BoxGeometry(MAT_WIDTH, 0.018, hi - lo), toon(MATS[ex.area] ?? '#f4f4f8'));
+  mat.position.set(0, -0.014, (lo + hi) / 2);
+  mat.receiveShadow = true;
+  kit.add(mat);
   const m = ex.move, WOOD = '#ffffff';
   if (m.chair) {
     const box = (w, h, d, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), toon(WOOD)); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; kit.add(b); };
@@ -234,27 +247,31 @@ const frames = {};
 function frame(who, name, ex) {
   const key = name + ex.id;
   if (!frames[key]) {
-    const { right, up } = axes(YAW), box = [9, -9, 9, -9], m = ex.move;
+    const { right, up } = axes(YAW), box = [9, -9, 9, -9], mat = [9, -9], m = ex.move;
     const add = (p, r) => {
       const x = p.dot(right), y = p.dot(up);
       box[0] = Math.min(box[0], x - r); box[1] = Math.max(box[1], x + r); box[2] = Math.min(box[2], y - r); box[3] = Math.max(box[3], y + r);
     };
     for (const t of [0, 0.5, 1]) {
       apply(who, ex, t);
+      for (const n in who.bones) { const { z } = place(who.bones[n]); mat[0] = Math.min(mat[0], z - 0.12); mat[1] = Math.max(mat[1], z + 0.12); }
       for (const n in who.bones) add(place(who.bones[n]), n === 'Head' ? 0.25 : /hand|_03_|foot|ball/.test(n) ? 0.05 : /pelvis|spine|thigh/.test(n) ? 0.13 : 0.07);
     }
+    const spare = Math.max(0, 1.05 - mat[1] + mat[0]) / 2;
+    mat[0] -= spare; mat[1] += spare;
+    for (const z of mat) for (const x of [-MAT_WIDTH / 2, MAT_WIDTH / 2]) add(V(x, 0, z), 0.01);
     if (m.post) add(at(m.band.to), 0.12);
     if (m.chair) for (const x of [-0.25, 0.25]) for (const d of [0, 0.44]) for (const y of [0, m.stool ? 0.46 : 0.93]) add(V(x, y, (m.chair[0] - 100) * K + m.chair[1] * d), 0.02);
     const size = Math.max(1.45, box[1] - box[0], box[3] - box[2]) * 1.16;
     // Centered sideways, with the lowest point near the bottom, so all the figures stand on one line.
-    frames[key] = { size, aim: right.clone().multiplyScalar((box[0] + box[1]) / 2).addScaledVector(up, box[2] - size * 0.06 + size / 2) };
+    frames[key] = { size, mat, aim: right.clone().multiplyScalar((box[0] + box[1]) / 2).addScaledVector(up, box[2] - size * 0.06 + size / 2) };
   }
   return frames[key];
 }
 
 const canvas = () => renderer.domElement;
 export const YAW = 38;
-export function draw(host, ex, t, { who: name = 'mujer', yaw = YAW, size } = {}) {
+export function draw(host, ex, t, { who: name = 'mujer', yaw = YAW, size, color = PINK } = {}) {
   if (failed) return false;
   const who = people[name];
   if (!who) { people[name] = null; prepare(name); return false; }
@@ -265,9 +282,10 @@ export function draw(host, ex, t, { who: name = 'mujer', yaw = YAW, size } = {})
   const px = renderer.getPixelRatio();
   if (canvas().width !== Math.floor(w * px) || canvas().height !== Math.floor(h * px)) renderer.setSize(w, h, false);
   const f = frame(who, name, ex);
-  props(who, ex);
+  props(who, ex, f.mat);
   apply(who, ex, t);
   stretch(who, ex);
+  kit.bands?.forEach(piece => piece.material.color.set(color));
   const far = f.size * Math.max(1, h / w) / 2 / Math.tan(11 * Math.PI / 180);
   camera.aspect = w / h;
   camera.position.copy(f.aim).addScaledVector(axes(yaw).back, far);

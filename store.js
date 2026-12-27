@@ -1,7 +1,7 @@
-import { byId, levels, strengths } from './workouts.js';
+import { byId, levels } from './workouts.js';
 
 const KEY = 'bandfit';
-const empty = () => ({ log: [], level: 'normal', goal: 3, who: 'mujer', sound: true, bands: {}, won: [], session: null });
+const empty = () => ({ log: [], level: 'normal', goal: 3, who: 'mujer', sound: true, own: [], bands: {}, won: [], session: null });
 
 // Also the gate for imported files: keeps only fields and ids that the app knows.
 export function clean(raw) {
@@ -16,8 +16,12 @@ export function clean(raw) {
   if ([2, 3, 4, 5].includes(raw.goal)) s.goal = raw.goal;
   if (raw.who === 'hombre') s.who = 'hombre';
   s.sound = raw.sound !== false;
-  for (const [id, n] of Object.entries(raw.bands ?? {}))
-    if (Object.hasOwn(byId, id) && strengths[n]) s.bands[id] = Number(n);
+  // `own` are the bands the user has; `bands` says which one goes with each exercise.
+  if (Array.isArray(raw.own)) s.own = raw.own
+    .filter(b => b && /^[\w-]{1,40}$/.test(b.id) && typeof b.name === 'string' && b.name.trim() && /^#[0-9a-f]{6}$/i.test(b.color))
+    .map(b => ({ id: b.id, name: b.name.trim().slice(0, 30), color: b.color }));
+  for (const [id, band] of Object.entries(raw.bands ?? {}))
+    if (Object.hasOwn(byId, id) && s.own.some(b => b.id === band)) s.bands[id] = band;
   if (Array.isArray(raw.won)) s.won = raw.won.filter(n => typeof n === 'string');
   const o = raw.session;
   if (o?.workout && ids(o.workout.list).length && Object.hasOwn(levels, o.level) && Number.isInteger(o.i) && o.i >= 0) {
@@ -34,6 +38,8 @@ function load() {
   try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return empty(); }
 }
 export const store = load();
+export const bandOf = id => store.own.find(b => b.id === store.bands[id]);
+export const esc = text => text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export function save(change = {}) {
   Object.assign(store, change);
   try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch { return false; }

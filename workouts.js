@@ -8,7 +8,6 @@ export const levels = {
   normal: { name: 'Normal', work: 40, rest: 20 },
   fuerte: { name: 'Fuerte', work: 50, rest: 10 },
 };
-export const strengths = ['Muy suave', 'Suave', 'Media', 'Fuerte', 'Muy fuerte'];
 
 export const workouts = [
   { id: 'entero', name: 'Cuerpo entero', rounds: 3, list: ['sentadilla', 'flexion', 'superman', 'zancada', 'plancha', 'puente'] },

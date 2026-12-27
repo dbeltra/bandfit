@@ -2,8 +2,8 @@ import { exercises, areas } from './exercises.js';
 import { figure, draw } from './figure.js';
 import { phase } from './pose.js';
 import { icons } from './icons.js';
-import { byId, workouts, custom, minutes, gear, levels, strengths, stats, trophies, today, dayKey, monday, mainArea } from './workouts.js';
-import { store, save, clean } from './store.js';
+import { byId, workouts, custom, minutes, gear, levels, stats, trophies, today, dayKey, monday, mainArea } from './workouts.js';
+import { store, save, clean, esc } from './store.js';
 import { play, active, askQuit, bandPicker } from './player.js';
 
 const main = document.querySelector('main');
@@ -120,7 +120,7 @@ const detail = (e, view) => `
         <dt>Músculos</dt><dd>${e.muscles}</dd>
         <dt>Material</dt><dd>${[e.band && 'Banda elástica', e.needs].filter(Boolean).join('. ') || 'Ninguno'}</dd>
       </dl>
-      ${e.band ? bandPicker(e.id) : ''}
+      ${e.band ? bandPicker(e.id) || `<p><a href="${link({ ver: 'progreso' })}">Añade tus bandas</a> para guardar cuál usas aquí.</p>` : ''}
       <ol>${e.steps.map(s => `<li>${s}</li>`).join('')}</ol>
       <h2>Error común</h2><p>${e.mistake}</p>
     </div>
@@ -132,7 +132,6 @@ function progressPage(view) {
   const first = new Date(y, m - 1, 1), blanks = (first.getDay() + 6) % 7, size = new Date(y, m, 0).getDate();
   const month = n => link({ ver: 'progreso', mes: dayKey(new Date(y, m - 1 + n, 1)).slice(0, 7) });
   const later = y * 12 + m < now.getFullYear() * 12 + now.getMonth() + 1;
-  const bands = Object.entries(store.bands);
   return `
   <h1 class="brand">Progreso</h1>
   <div class="progress">
@@ -160,8 +159,17 @@ function progressPage(view) {
       const won = store.won.includes(t.name) || t.of(s) >= t.need, e = byId[t.ex];
       return `<li class="${won ? `won ${e.area}` : ''}">${figure(e)}<b>${t.name}</b><span>${won ? 'Conseguido' : `${Math.min(t.of(s), t.need)} de ${t.need}`}</span></li>`;
     }).join('')}</ul></section>
-    ${bands.length ? `<section><h2>Tus bandas</h2><dl class="bands">${bands.map(([id, n]) =>
-      `<div><dt><a href="${link({ ver: 'ejercicios', ejercicio: id })}">${byId[id].name}</a></dt><dd>${strengths[n]}</dd></div>`).join('')}</dl></section>` : ''}
+    <section><h2>Tus bandas</h2>
+      ${store.own.length ? `<ul class="bands">${store.own.map(b => {
+        const uses = exercises.filter(e => store.bands[e.id] === b.id).map(e => e.name);
+        return `<li data-own="${b.id}"><input type="color" value="${b.color}" aria-label="Color de ${esc(b.name)}">
+          <input type="text" value="${esc(b.name)}" maxlength="30" aria-label="Nombre de ${esc(b.name)}">
+          <button class="round" data-do="removeBand" aria-label="Quitar ${esc(b.name)}">${icons.close}</button>
+          ${uses.length ? `<p>${uses.join(', ')}</p>` : ''}</li>`;
+      }).join('')}</ul>` : '<p>Añade las bandas que tienes y elige cuál usas en cada ejercicio.</p>'}
+      <form class="add-band"><label>Color<input type="color" name="color" value="#b8325e"></label>
+        <label>Nombre<input type="text" name="name" maxlength="30" required placeholder="Roja, 15 kg"></label>
+        <button class="secondary">Añadir banda</button></form></section>
     <section><h2>Copia de seguridad</h2>
       <p>Tus datos solo están en este dispositivo.</p>
       <div class="row"><button class="secondary" data-do="export">Guardar copia</button>
@@ -207,6 +215,13 @@ const actions = {
   resume() { begin(structuredClone(store.session)); },
   turn() { yaw.to += 90; },
   drop() { save({ session: null }); paint(); },
+  removeBand(b) {
+    const { own: id } = b.closest('[data-own]').dataset, used = Object.values(store.bands).includes(id);
+    if (used && !confirm('Esta banda está elegida en algún ejercicio. ¿Quieres quitarla?')) return;
+    save({ own: store.own.filter(o => o.id !== id), bands: Object.fromEntries(Object.entries(store.bands).filter(([, o]) => o !== id)) });
+    paint();
+    main.querySelector('.add-band [name=name]').focus();
+  },
   async install() { await installEvent.prompt(); installEvent = null; paint(); },
   export() {
     const a = document.createElement('a');
@@ -221,14 +236,29 @@ main.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (b) actions[b.dataset.do](b);
 });
+main.addEventListener('submit', e => {
+  e.preventDefault();
+  const form = new FormData(e.target), name = form.get('name').trim();
+  if (!name) return;
+  save({ own: [...store.own, { id: Date.now().toString(36), name, color: form.get('color') }] });
+  paint();
+  main.querySelector('.add-band [name=name]').focus();
+});
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.name === 'level') save({ level: t.value });
   if (t.dataset.goal !== undefined) { save({ goal: Number(t.value) }); paint(); main.querySelector('[data-goal]').focus(); }
   if (t.dataset.who !== undefined) { save({ who: t.value }); paint(); main.querySelector('[data-who]').focus(); }
+  const own = t.closest('[data-own]');
+  if (own) {
+    const key = t.type === 'color' ? 'color' : 'name', value = t.value.trim();
+    // An empty name would leave a band that nobody can pick.
+    if (value) save({ own: store.own.map(b => b.id === own.dataset.own ? { ...b, [key]: value } : b) });
+    paint();
+  }
   if (t.dataset.band) {
     const bands = { ...store.bands };
-    if (t.value === '') delete bands[t.dataset.band]; else bands[t.dataset.band] = Number(t.value);
+    if (t.value === '') delete bands[t.dataset.band]; else bands[t.dataset.band] = t.value;
     save({ bands });
   }
   if (t.dataset.import !== undefined && t.files[0]) {
@@ -239,9 +269,10 @@ document.addEventListener('change', async e => {
         const next = clean(raw), known = new Set(store.log.map(w => w.at));
         // Merge, so an old copy never deletes newer workouts.
         next.log = [...store.log, ...next.log.filter(w => !known.has(w.at))].sort((a, b) => a.at.localeCompare(b.at));
+        next.own = [...store.own, ...next.own.filter(b => !store.own.some(o => o.id === b.id))];
         next.bands = { ...next.bands, ...store.bands };
         next.won = [...new Set([...store.won, ...next.won])];
-        text = save({ log: next.log, bands: next.bands, won: next.won })
+        text = save({ log: next.log, own: next.own, bands: next.bands, won: next.won })
           ? `Copia recuperada. Tienes ${plural(store.log.length, 'entreno', 'entrenos')}.` : 'No se ha podido guardar. Libera espacio en el navegador.';
         paint();
       }

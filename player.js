@@ -1,8 +1,8 @@
 import { figure, draw } from './figure.js';
 import { phase } from './pose.js';
 import { icons } from './icons.js';
-import { byId, levels, steps, strengths, stats, trophies } from './workouts.js';
-import { store, save } from './store.js';
+import { byId, levels, steps, stats, trophies } from './workouts.js';
+import { store, save, bandOf, esc } from './store.js';
 
 const box = document.querySelector('#player');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -103,11 +103,11 @@ function enter(i) {
   paint();
 }
 
-export const bandPicker = id => `
+export const bandPicker = id => store.own.length ? `
   <label class="picker">Tu banda
-    <select data-band="${id}"><option value="">Sin elegir</option>${strengths.map((name, n) =>
-      `<option value="${n}"${store.bands[id] === n ? ' selected' : ''}>${name}</option>`).join('')}</select>
-  </label>`;
+    <select data-band="${id}"><option value="">Sin elegir</option>${store.own.map(b =>
+      `<option value="${b.id}"${bandOf(id) === b ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+  </label>` : '';
 
 function paint() {
   const secs = Math.max(0, Math.ceil(run.left / 1000)), total = step().secs * 1000;
@@ -201,8 +201,8 @@ function finish() {
   box.className = 'party abdomen';
   box.innerHTML = `
     <div class="confetti" aria-hidden="true">${Array.from({ length: 26 }, (_, n) =>
-      `<i style="left:${Math.random() * 96}%;animation-delay:${Math.random() * 1.4}s;--c:${['#ffc93c', '#d4005f', '#9dbbff', '#fff', '#ff8f7d'][n % 5]}"></i>`).join('')}</div>
-    <div class="scene"><span class="figure"></span></div>
+      `<i style="left:${Math.random() * 96}%;animation-delay:${Math.random() * 1.4}s;--c:${['#b8325e', '#fff', '#8fa3c2'][n % 3]}"></i>`).join('')}</div>
+    <div class="scene">${figure(byId.talones)}</div>
     <h1 tabindex="-1">¡Entreno hecho!</h1>
     <p class="sum">${count(Math.max(1, Math.round(secs / 60)), 'minuto', 'minutos')} y ${count(done.length, 'serie', 'series')}.
       ${left > 0 ? `Te ${left === 1 ? 'falta' : 'faltan'} ${count(left, 'día', 'días')} para tu objetivo de esta semana.` : 'Has cumplido tu objetivo de esta semana.'}</p>

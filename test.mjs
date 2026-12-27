@@ -42,8 +42,8 @@ assert.equal(stats([...log, on(12, 27)], 2, sunday).streak, 3);
 assert.equal(stats(log, 3, sunday).streak, 0);
 assert.notEqual(today(log).id, 'entero');
 
-const dirty = clean({ log: [{ at: 'x' }, null, { at: log[0].at, id: '<b>', secs: 5, done: ['nope', 'constructor', 'flexion'] }], level: 'toString', goal: 99, bands: { flexion: 9, jalon: 2 }, session: { workout: { list: [] } } });
-assert.deepEqual([dirty.log.length, dirty.log[0].done, dirty.level, dirty.goal, dirty.bands, dirty.session], [1, ['flexion'], 'normal', 3, { jalon: 2 }, null]);
+const dirty = clean({ log: [{ at: 'x' }, null, { at: log[0].at, id: '<b>', secs: 5, done: ['nope', 'constructor', 'flexion'] }], level: 'toString', goal: 99, own: [{ id: 'r1', name: ' Roja ', color: '#ff0000' }, { id: 'x', name: 'Mala', color: 'red;}' }], bands: { flexion: 'x', jalon: 'r1' }, session: { workout: { list: [] } } });
+assert.deepEqual([dirty.log.length, dirty.log[0].done, dirty.level, dirty.goal, dirty.own, dirty.bands, dirty.session], [1, ['flexion'], 'normal', 3, [{ id: 'r1', name: 'Roja', color: '#ff0000' }], { jalon: 'r1' }, null]);
 assert.deepEqual(clean(null).log, []);
 
 // Everything must be on the offline list, and exist.

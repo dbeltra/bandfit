@@ -36,6 +36,6 @@ for (const who of ['mujer', 'hombre']) {
   for (const e of exercises) await writeFile(new URL(`img/${who}/${e.id}.webp`, root), await render(who, e.id, 360, '', 1), 'base64');
 }
 for (const [file, size] of [['icon-512', 512], ['icon-192', 192], ['apple-touch-icon', 180]])
-  await writeFile(new URL(`${file}.png`, root), await render('mujer', 'sentadilla', size, '#ffc93c', 1.25), 'base64');
+  await writeFile(new URL(`${file}.png`, root), await render('mujer', 'sentadilla', size, '#d6dce7', 1.25), 'base64');
 await browser.close();
 server.close();
