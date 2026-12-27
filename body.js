@@ -142,9 +142,10 @@ function apply(who, ex, t) {
     if (deg > 15 && deg < 85) setWorld(B['ball' + side], R['ball' + side].world.clone());
 
     const root = place(B['upperarm' + side]);
+    const grip = s > 0 ? p.hand2 : p.hand;
     let wrist, bend;
-    if (p.hand) {
-      wrist = at(p.hand, s * (m.reach ?? 0.19) * (m.band ? looks[who.name].wide : 1));
+    if (grip) {
+      wrist = at(grip, s * (m.reach ?? 0.19) * (m.band ? looks[who.name].wide : 1));
       if (p.elbow) bend = inPlane(root, wrist, p.elbow).addScaledVector(out, m.flare ?? 0.25);
       else {
         // A straight arm keeps its length and only aims at the hand, so the elbow never pops out.

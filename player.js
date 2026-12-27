@@ -1,8 +1,8 @@
 import { figure, draw } from './figure.js';
 import { phase } from './pose.js';
 import { icons } from './icons.js';
-import { byId, levels, steps, swap, stats, trophies } from './workouts.js';
-import { store, save, bandOf, esc } from './store.js';
+import { byId, levels, steps, swap, stats, trophies, dayKey } from './workouts.js';
+import { store, save, bandOf, repsOf, esc } from './store.js';
 
 const box = document.querySelector('#player');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -88,18 +88,18 @@ function enter(i) {
   run.half = false;
   const s = step(), ex = byId[s.ex], rest = s.kind === 'rest';
   save({ session: { workout: run.workout, level: run.level, i, secs: run.secs, done: run.done } });
-  box.className = `${ex.area} ${s.kind}`;
+  box.className = `${ex.area ?? ''} ${s.kind}`;
   $('progress').value = i;
   $('.scene').innerHTML = figure(ex);
   const round = run.workout.rounds > 1 ? `Ronda ${s.round} de ${run.workout.rounds}` : '';
   $('.say').innerHTML = rest
     ? `<h1>${i ? 'Descansa' : 'Prepárate'}</h1><p>Después, ${ex.name.toLowerCase()}</p>`
-    : `<h1>${ex.name}</h1><p>${[round, store.reps[ex.id] && `La última vez, ${store.reps[ex.id]}`].filter(Boolean).join('. ')}</p>`;
-  const before = run.plan[i - 1]?.ex;
+    : `<h1>${ex.name}</h1><p>${s.kind === 'warm' ? 'Calentamiento' : [round, repsOf(ex.id) && `La última vez, ${repsOf(ex.id)}`].filter(Boolean).join('. ')}</p>`;
+  const before = run.plan[i - 1]?.kind === 'work' && run.plan[i - 1].ex;
   $('.extra').innerHTML = rest
     ? (before ? repsPicker(before) : '') + (ex.band ? bandPicker(ex.id) : '') + `<div class="row"><button class="secondary" data-p="more">Añadir 15 s</button>
       ${swapFor(ex.id) ? '<button class="secondary" data-p="swap">Cambiar ejercicio</button>' : ''}</div>`
-    : `<p class="tip">${ex.sides ? 'Cambia de lado a la mitad.' : ex.steps[2]}</p>`;
+    : `<p class="tip">${ex.sides ? 'Cambia de lado a la mitad.' : ex.tip ?? ex.steps[2]}</p>`;
   if (rest) say(`${i ? 'Descansa. Después' : 'Prepárate para'}, ${ex.name}`);
   else { beep(880, 0.35); navigator.vibrate?.(200); say(ex.name); }
   paint();
@@ -111,12 +111,17 @@ export const bandPicker = id => store.own.length ? `
       `<option value="${b.id}"${bandOf(id) === b ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
   </label>` : '';
 
-const swapFor = id => swap(run.workout.list, id, store.own.length > 0);
-const repsPicker = id => byId[id].hold ? '' : `
+const swapFor = id => byId[id].area && swap(run.workout.list, id, store.own.length > 0);
+function repsPicker(id) {
+  if (byId[id].hold) return '';
+  const today = repsOf(id, dayKey(new Date())), last = repsOf(id);
+  return `
   <label class="picker">Repeticiones hechas
-    <select data-reps="${id}" aria-label="Repeticiones hechas, ${byId[id].name.toLowerCase()}"><option value="">Sin apuntar</option>${Array.from({ length: 60 }, (_, n) =>
-      `<option${store.reps[id] === n + 1 ? ' selected' : ''}>${n + 1}</option>`).join('')}</select>
+    <select data-reps="${id}" aria-label="Repeticiones hechas, ${byId[id].name.toLowerCase()}"><option value="">Sin apuntar</option>
+      ${last && !today ? `<option value="${last}">Igual, ${last}</option>` : ''}${Array.from({ length: 60 }, (_, n) =>
+      `<option${today === n + 1 ? ' selected' : ''}>${n + 1}</option>`).join('')}</select>
   </label>`;
+}
 
 function paint() {
   const secs = Math.max(0, Math.ceil(run.left / 1000)), total = step().secs * 1000;
@@ -163,7 +168,7 @@ function frame(now) {
     if (!run) return;
     paint();
   }
-  draw($('.scene .figure'), byId[step().ex], still.matches ? 1 : phase(run.playing ? now : (run.still ??= now)));
+  draw($('.scene .figure'), byId[step().ex], still.matches ? 1 : phase(run.playing ? now : (run.still ??= now), byId[step().ex]));
   if (run.playing) run.still = null;
   requestAnimationFrame(frame);
 }
@@ -236,7 +241,7 @@ function finish() {
   const host = $('.scene .figure');
   requestAnimationFrame(function hop(ms) {
     if (!host.isConnected) return;
-    draw(host, jump, still.matches ? 1 : phase(ms, 1300));
+    draw(host, jump, still.matches ? 1 : phase(ms, { period: 1300 }));
     requestAnimationFrame(hop);
   });
 }

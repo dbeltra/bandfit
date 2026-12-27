@@ -368,3 +368,27 @@ export const exercises = [
     },
   },
 ];
+
+// Easy moves before a workout. They are not in the list of exercises and do not count as sets.
+// `turns` changes the side in every repetition.
+export const warmups = [
+  {
+    id: 'marcha', name: 'Marcha en el sitio', tip: 'Sube las rodillas sin prisa y mueve los brazos.', period: 1500, turns: true,
+    move: {
+      reach: 0.24, a: { ...stand, hand: [106, 93], hand2: [106, 93] },
+      b: { ...stand, foot: [118, 142], toe: [12, 3], foot2: [100, 178], hand: [84, 96], hand2: [119, 71] },
+    },
+  },
+  {
+    id: 'talones-gluteo', name: 'Talones al glúteo', tip: 'Lleva cada talón hacia atrás con las rodillas juntas.', period: 1500, turns: true,
+    move: { reach: 0.24, a: { ...stand, hand: [113, 72] }, b: { ...stand, foot: [58, 144], toe: [0, 12], foot2: [100, 178], hand: [116, 70] } },
+  },
+  {
+    id: 'brazos-arriba', name: 'Brazos arriba', tip: 'Sube los brazos por delante y bájalos despacio.',
+    move: { free: 'arm', elbow: 0, a: { ...stand, hand: [101, 100] }, b: { ...stand, hand: [103, 11.5] } },
+  },
+  {
+    id: 'inclinacion', name: 'Inclinación de cadera', tip: 'Lleva la cadera hacia atrás con la espalda recta.',
+    move: { stance: 0.15, a: { ...stand, hand: 'head' }, b: { hip: [80, 104], lean: 62, nod: -18, foot: [100, 178], hand: 'head' } },
+  },
+];

@@ -1,14 +1,14 @@
 // Run: node test.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { exercises, areas } from './exercises.js';
+import { exercises, warmups, areas } from './exercises.js';
 import { custom, swap, gear, steps, stats, today, workouts, byId, minutes } from './workouts.js';
 import { clean } from './store.js';
 import { pose, phase, LEN } from './pose.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const bad = [], arm = LEN.arm[0] + LEN.arm[1], leg = LEN.leg[0] + LEN.leg[1];
-for (const ex of exercises) for (let i = 0; i <= 10; i++) {
+for (const ex of [...exercises, ...warmups]) for (let i = 0; i <= 10; i++) {
   const p = pose(ex, i / 10), at = `${ex.id} at ${i / 10}`;
   if (p.hand && dist(p.shoulder, p.hand) > arm + 2.5) bad.push(`${at}: hand ${(dist(p.shoulder, p.hand) - arm).toFixed(1)} out of reach`);
   for (const f of [p.foot, p.foot2]) if (dist(p.hip, f) > leg + 1.5) bad.push(`${at}: foot ${(dist(p.hip, f) - leg).toFixed(1)} out of reach`);
@@ -18,6 +18,8 @@ assert.equal(new Set(exercises.map(e => e.id)).size, exercises.length);
 for (const area of Object.keys(areas)) for (const band of [true, false])
   assert.ok(exercises.some(e => e.area === area && !!e.band === band), `empty filter: ${area}, band ${band}`);
 assert.equal(phase(0), 0);
+assert.equal(phase(1500 * 1.45, warmups[0]), -1);
+assert.deepEqual(pose(warmups[0], -1).foot2, pose(warmups[0], 1).foot);
 assert.equal(phase(3200 * 0.45), 1);
 
 for (const w of workouts) for (const id of w.list) assert.ok(byId[id], `${w.id}: ${id}`);
@@ -57,12 +59,17 @@ assert.equal(today(log, true).id, 'entero-banda');
 
 const dirty = clean({ log: [{ at: 'x' }, null, { at: log[0].at, id: '<b>', secs: 5, done: ['nope', 'constructor', 'flexion'] }], level: 'toString', goal: 99, own: [{ id: 'r1', name: ' Roja ', color: '#ff0000' }, { id: 'x', name: 'Mala', color: 'red;}' }], bands: { flexion: 'x', jalon: 'r1' }, session: { workout: { list: [] } } });
 assert.deepEqual([dirty.log.length, dirty.log[0].done, dirty.level, dirty.goal, dirty.own, dirty.bands, dirty.session], [1, ['flexion'], 'normal', 3, [{ id: 'r1', name: 'Roja', color: '#ff0000' }], { jalon: 'r1' }, null]);
-assert.deepEqual(clean({ reps: { flexion: 12, jalon: 999, plancha: '<b>', nope: 3 } }).reps, { flexion: 12 });
+assert.deepEqual(clean({ reps: { flexion: [['2026-12-20', 9], ['2026-12-01', 8], ['2026-12-20', 10], ['x', 3], ['2026-12-21', 999]], jalon: 4, nope: [] } }).reps, { flexion: [['2026-12-01', 8], ['2026-12-20', 10]] });
+const warm = steps({ ...workouts[0], warm: true }, 'normal');
+assert.equal(warm.length, 41);
+assert.deepEqual(warm.slice(0, 6).map(s => [s.kind, s.secs]), [['rest', 10], ...Array(4).fill(['warm', 30]), ['rest', 20]]);
+assert.ok(clean({ session: { workout: { ...workouts[0], warm: true }, level: 'normal', i: 40 } }).session);
+assert.equal(clean({ session: { workout: workouts[0], level: 'normal', i: 40 } }).session, null);
 assert.deepEqual(clean(null).log, []);
 
 // Everything must be on the offline list, and exist.
 const sw = readFileSync(new URL('sw.js', import.meta.url), 'utf8');
 const files = new Function('addEventListener', `${sw}; return FILES;`)(() => {});
 for (const f of files) assert.ok(existsSync(new URL(f, import.meta.url)), `missing file: ${f}`);
-for (const e of exercises) assert.ok(files.includes(`img/mujer/${e.id}.webp`), `not offline: ${e.id}`);
+for (const e of [...exercises, ...warmups]) assert.ok(files.includes(`img/mujer/${e.id}.webp`), `not offline: ${e.id}`);
 console.log(`ok: ${exercises.length} exercises`);

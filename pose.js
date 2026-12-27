@@ -27,21 +27,27 @@ function swing(rootA, endA, rootB, endB, root, len, side, t) {
 }
 
 export function pose(ex, t) {
+  if (t < 0) {
+    const p = pose(ex, -t);
+    return { ...p, foot: p.foot2, foot2: p.foot, toe: p.toe2, toe2: p.toe, hand: p.hand2, hand2: p.hand };
+  }
   const { a, b, knee = 1, elbow = -1, free, toe = [12, 0] } = ex.move;
   const num = (key, def = 0) => lerp(a[key] ?? def, b[key] ?? def, t);
   const p = { hip: lerp2(a.hip, b.hip, t), lean: num('lean'), curl: num('curl'), nod: num('nod'), knee, elbow };
   p.shoulder = shoulder(p);
   p.foot = free === 'leg' ? swing(a.hip, a.foot, b.hip, b.foot, p.hip, LEN.leg, knee, t) : lerp2(a.foot, b.foot, t);
   p.toe = lerpAngle(angle([0, 0], a.toe ?? toe), angle([0, 0], b.toe ?? toe), t);
-  p.foot2 = a.foot2 ? lerp2(a.foot2, b.foot2, t) : p.foot;
-  p.toe2 = a.foot2 ? lerpAngle(angle([0, 0], a.toe2 ?? toe), angle([0, 0], b.toe2 ?? toe), t) : p.toe;
+  p.foot2 = b.foot2 ? lerp2(a.foot2 ?? a.foot, b.foot2, t) : p.foot;
+  p.toe2 = b.foot2 ? lerpAngle(angle([0, 0], a.toe2 ?? toe), angle([0, 0], b.toe2 ?? toe), t) : p.toe;
   p.hand = a.hand === 'head' ? null
     : free === 'arm' ? swing(shoulder(a), a.hand, shoulder(b), b.hand, p.shoulder, LEN.arm, elbow, t) : lerp2(a.hand, b.hand, t);
+  p.hand2 = a.hand2 ? lerp2(a.hand2, b.hand2, t) : p.hand;
   return p;
 }
 
-// One repetition: move, short hold, return, short hold.
-export function phase(ms, period = 3200) {
+// One repetition: move, short hold, return, short hold. Below zero means the other side.
+export function phase(ms, { period = 3200, turns } = {}) {
+  if (turns && Math.floor(ms / period) % 2) return -phase(ms, { period });
   const x = (ms % period) / period;
   const ease = u => u * u * (3 - 2 * u);
   if (x < 0.4) return ease(x / 0.4);

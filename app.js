@@ -3,7 +3,7 @@ import { figure, draw } from './figure.js';
 import { phase } from './pose.js';
 import { icons } from './icons.js';
 import { byId, workouts, custom, minutes, gear, levels, stats, trophies, today, dayKey, monday, mainArea } from './workouts.js';
-import { store, save, clean, esc } from './store.js';
+import { store, save, clean, noteReps, esc } from './store.js';
 import { play, active, askQuit, bandPicker } from './player.js';
 
 const main = document.querySelector('main');
@@ -91,6 +91,7 @@ function workoutPage(view) {
     <fieldset class="levels"><legend>Nivel</legend>${Object.entries(levels).map(([id, l]) => `
       <label><input type="radio" name="level" value="${id}"${store.level === id ? ' checked' : ''}><b>${l.name}</b><span>${l.work} s activo<br>${l.rest} s pausa</span></label>`).join('')}
     </fieldset>
+    <label class="check"><input type="checkbox" data-warm${store.warm ? ' checked' : ''}>Calentar antes, 2 min más</label>
     <h2>${w.rounds > 1 ? `${w.rounds} rondas de ${w.list.length} ejercicios` : `${w.list.length} ejercicios`}</h2>
     <ul class="mats small">${w.list.map(id => mat(byId[id], view)).join('')}</ul>
     <div class="go"><button class="primary" data-do="start" data-id="${w.id}">Empezar</button></div>
@@ -109,6 +110,15 @@ const library = view => `
     .filter(e => (!view.zona || e.area === view.zona) && (!view.banda || !!e.band === (view.banda === 'con')))
     .map(e => mat(e, view, 'h2')).join('')}</ul>`;
 
+// Every bar has its number and date, so the chart needs no axis.
+function repsChart(id) {
+  const list = (store.reps[id] ?? []).slice(-7), most = Math.max(...list.map(([, n]) => n));
+  return list.length ? `<h2>Tus repeticiones</h2><ol class="reps">${list.map(([day, n]) => {
+    const [y, m, d] = day.split('-').map(Number);
+    return `<li><b>${n}</b><i style="height:${n / most * 6}rem"></i><span>${new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</span></li>`;
+  }).join('')}</ol>` : '';
+}
+
 const detail = (e, view) => `
   <article class="detail ${e.area}">
     <div class="stage"><a class="back" href="${link({ ...view, ejercicio: '' })}">${view.entreno ? 'Volver al entreno' : 'Volver a la lista'}</a>${figure(e)}
@@ -116,7 +126,7 @@ const detail = (e, view) => `
     <div class="info">
       <h1 tabindex="-1">${e.name}</h1>
       <p class="dose">Por separado, ${e.dose}</p>
-      ${store.reps[e.id] ? `<p>La última vez hiciste ${plural(store.reps[e.id], 'repetición', 'repeticiones')}.</p>` : ''}
+
       <dl>
         <dt>Músculos</dt><dd>${e.muscles}</dd>
         <dt>Material</dt><dd>${[e.band && 'Banda elástica', e.needs].filter(Boolean).join('. ') || 'Ninguno'}</dd>
@@ -124,6 +134,7 @@ const detail = (e, view) => `
       ${e.band ? bandPicker(e.id) || `<p><a href="${link({ ver: 'progreso' })}">Añade tus bandas</a> para guardar cuál usas aquí.</p>` : ''}
       <ol>${e.steps.map(s => `<li>${s}</li>`).join('')}</ol>
       <h2>Error común</h2><p>${e.mistake}</p>
+      ${repsChart(e.id)}
     </div>
   </article>`;
 
@@ -211,7 +222,7 @@ function begin(session) {
 const actions = {
   start(b) {
     const w = b.dataset.id === 'medida' ? workoutOf(view) : workouts.find(o => o.id === b.dataset.id);
-    begin({ workout: { id: w.id, rounds: w.rounds, list: w.list }, level: store.level, i: 0, secs: 0, done: [] });
+    begin({ workout: { id: w.id, rounds: w.rounds, list: w.list, warm: store.warm }, level: store.level, i: 0, secs: 0, done: [] });
   },
   resume() { begin(structuredClone(store.session)); },
   turn() { yaw.to += 90; },
@@ -247,6 +258,7 @@ main.addEventListener('submit', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.dataset.warm !== undefined) save({ warm: t.checked });
   if (t.name === 'level') save({ level: t.value });
   if (t.dataset.goal !== undefined) { save({ goal: Number(t.value) }); paint(); main.querySelector('[data-goal]').focus(); }
   if (t.dataset.who !== undefined) { save({ who: t.value }); paint(); main.querySelector('[data-who]').focus(); }
@@ -260,11 +272,7 @@ document.addEventListener('change', async e => {
     if (key === 'name') t.value = name;
     for (const [i, label] of ['Color de', 'Nombre de', 'Quitar'].entries()) own.querySelectorAll('input, button')[i].setAttribute('aria-label', `${label} ${name}`);
   }
-  if (t.dataset.reps) {
-    const reps = { ...store.reps };
-    if (t.value) reps[t.dataset.reps] = Number(t.value); else delete reps[t.dataset.reps];
-    save({ reps });
-  }
+  if (t.dataset.reps) noteReps(t.dataset.reps, Number(t.value));
   if (t.dataset.band) {
     const bands = { ...store.bands };
     if (t.value === '') delete bands[t.dataset.band]; else bands[t.dataset.band] = t.value;
@@ -280,7 +288,8 @@ document.addEventListener('change', async e => {
         next.log = [...store.log, ...next.log.filter(w => !known.has(w.at))].sort((a, b) => a.at.localeCompare(b.at));
         next.own = [...store.own, ...next.own.filter(b => !store.own.some(o => o.id === b.id))];
         next.bands = { ...next.bands, ...store.bands };
-        next.reps = { ...next.reps, ...store.reps };
+        for (const id in store.reps) next.reps[id] = [...(next.reps[id] ?? []), ...store.reps[id]];
+        next.reps = clean({ reps: next.reps }).reps;
         next.won = [...new Set([...store.won, ...next.won])];
         text = save({ log: next.log, own: next.own, bands: next.bands, reps: next.reps, won: next.won })
           ? `Copia recuperada. Tienes ${plural(store.log.length, 'entreno', 'entrenos')}.` : 'No se ha podido guardar. Libera espacio en el navegador.';

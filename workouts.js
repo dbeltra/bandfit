@@ -1,6 +1,6 @@
-import { exercises, areas } from './exercises.js';
+import { exercises, warmups, areas } from './exercises.js';
 
-export const byId = Object.fromEntries(exercises.map(e => [e.id, e]));
+export const byId = Object.fromEntries([...exercises, ...warmups].map(e => [e.id, e]));
 
 // Every level is one minute per exercise, so the length of a workout never changes.
 export const levels = {
@@ -50,6 +50,7 @@ export function custom({ min = 20, zona = '', banda = true, seed = 1 }) {
 // A rest always announces the exercise that follows it.
 export function steps(workout, level) {
   const { work, rest } = levels[level], out = [];
+  if (workout.warm) out.push({ kind: 'rest', ex: warmups[0].id, secs: 10 }, ...warmups.map(e => ({ kind: 'warm', ex: e.id, secs: 30 })));
   for (let round = 1; round <= workout.rounds; round++) for (const id of workout.list) {
     out.push({ kind: 'rest', ex: id, round, secs: out.length ? rest : 10 }, { kind: 'work', ex: id, round, secs: work });
   }
