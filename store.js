@@ -1,7 +1,7 @@
 import { byId, levels } from './workouts.js';
 
 const KEY = 'bandfit';
-const empty = () => ({ log: [], level: 'normal', goal: 3, who: 'mujer', sound: true, own: [], bands: {}, won: [], session: null });
+const empty = () => ({ log: [], level: 'normal', goal: 3, who: 'mujer', sound: true, own: [], bands: {}, reps: {}, won: [], session: null });
 
 // Also the gate for imported files: keeps only fields and ids that the app knows.
 export function clean(raw) {
@@ -22,6 +22,9 @@ export function clean(raw) {
     .map(b => ({ id: b.id, name: b.name.trim().slice(0, 30), color: b.color }));
   for (const [id, band] of Object.entries(raw.bands ?? {}))
     if (Object.hasOwn(byId, id) && s.own.some(b => b.id === band)) s.bands[id] = band;
+  // The repetitions of the last time, for each exercise.
+  for (const [id, n] of Object.entries(raw.reps ?? {}))
+    if (Object.hasOwn(byId, id) && Number.isInteger(n) && n > 0 && n <= 60) s.reps[id] = n;
   if (Array.isArray(raw.won)) s.won = raw.won.filter(n => typeof n === 'string');
   const o = raw.session;
   if (o?.workout && ids(o.workout.list).length && Object.hasOwn(levels, o.level) && Number.isInteger(o.i) && o.i >= 0) {

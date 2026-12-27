@@ -179,7 +179,7 @@ input[type=color]::-webkit-color-swatch { border: 1px solid #8a88a3; border-radi
   text-align: center;
   transition: background-color .3s;
 }
-#player[hidden] { display: none; }
+#player[hidden] { display: none !important; }
 #player > * { flex-shrink: 0; }
 .bar { width: 100%; max-width: 40rem; display: flex; align-items: center; gap: .75rem; }
 .bar progress { flex: 1; height: .5rem; appearance: none; border: 0; background: rgb(29 27 58 / .2); }
@@ -196,6 +196,7 @@ input[type=color]::-webkit-color-swatch { border: 1px solid #8a88a3; border-radi
 .stretch circle { fill: var(--ink); stroke: none; }
 .extra { min-height: 7.5rem; display: grid; align-content: center; justify-items: center; }
 .extra .picker { margin: 0 0 .5rem; }
+.facts > :first-child { white-space: nowrap; }
 .extra .secondary { background: rgb(255 255 255 / .7); }
 .tip { max-width: 24rem; }
 .controls { display: flex; align-items: center; gap: 2rem; }
@@ -234,8 +235,8 @@ input[type=color]::-webkit-color-swatch { border: 1px solid #8a88a3; border-radi
 .mat a:focus-visible { outline-offset: -6px; }
 .mats.small { grid-template-columns: repeat(auto-fill, minmax(min(calc(33.33% - 2px), 11rem), 1fr)); }
 .mats.small a { padding: .75rem .5rem 1.25rem; }
-.mats.small h3 { font-size: .875rem; }
-.mat h3 { font-size: 1.0625rem; }
+.mats.small :is(h2, h3) { font-size: .875rem; }
+.mat :is(h2, h3) { font-size: 1.0625rem; }
 
 .figure { position: relative; display: block; aspect-ratio: 1; }
 .figure img, .figure canvas { display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
@@ -271,16 +272,21 @@ input[type=color]::-webkit-color-swatch { border: 1px solid #8a88a3; border-radi
   .progress { grid-template-columns: 1fr 1fr; gap: 3rem; }
   .progress .wide { grid-column: 1 / -1; }
 }
-@media (max-height: 40rem) { .clock { font-size: 3.5rem; } .extra { min-height: 5rem; } }
+@media (max-height: 40rem) { .clock { font-size: 3.5rem; } .extra { min-height: 5rem; } .extra .row { margin: .25rem 0 .5rem; } #player .scene { min-height: 6rem; } .controls .big { width: 4rem; height: 4rem; } }
 @media (max-height: 30rem) and (orientation: landscape) {
   #player:not(.party) { display: grid; grid-template: auto 1fr repeat(4, auto) 1fr / 1fr 1fr; column-gap: 2rem; justify-items: center; }
   #player .bar { grid-column: 1 / -1; max-width: none; }
   #player:not(.party) .scene { grid-row: 2 / -1; height: 100%; min-height: 0; }
   #player:not(.party) > :not(.bar, .scene, dialog) { grid-column: 2; }
   .say { align-self: end; }
+  .stretch { max-height: 1.25rem; }
+  .extra .picker { margin: 0 0 .25rem; }
   .clock { font-size: 3rem; }
-  .extra { min-height: 0; }
+  .extra { min-height: auto; }
+  .rest .stretch { display: none; }
+  .rest .clock { font-size: 2rem; }
+  .extra .row { margin: 0; }
   .tip { font-size: .875rem; }
-  .controls { align-self: start; margin-top: .75rem; }
+  .controls { align-self: start; margin-top: .5rem; }
   .controls .big { width: 3.5rem; height: 3.5rem; }
 }

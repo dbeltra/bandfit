@@ -10,13 +10,22 @@ export const levels = {
 };
 
 export const workouts = [
-  { id: 'entero', name: 'Cuerpo entero', rounds: 3, list: ['sentadilla', 'flexion', 'superman', 'zancada', 'plancha', 'puente'] },
+  { id: 'entero', name: 'Cuerpo entero', rounds: 3, list: ['sentadilla', 'flexion', 'puente', 'plancha', 'zancada', 'superman'] },
   { id: 'entero-banda', name: 'Cuerpo entero con banda', rounds: 3, list: ['remo-inclinado', 'sentadilla-banda', 'press-hombros', 'flexion', 'curl-biceps', 'encogimiento'] },
   { id: 'siete', name: 'Siete minutos', rounds: 1, list: ['zancada', 'flexion', 'encogimiento', 'sentadilla', 'fondos', 'plancha', 'puente'] },
   { id: 'piernas', name: 'Piernas y glúteos', rounds: 3, list: ['sentadilla', 'puente', 'zancada', 'talones'] },
   { id: 'torso-banda', name: 'Espalda y brazos con banda', rounds: 3, list: ['remo-sentado', 'curl-biceps', 'press-hombros', 'remo-inclinado', 'extension-triceps'] },
   { id: 'abdomen', name: 'Abdomen', rounds: 3, list: ['plancha', 'encogimiento', 'elevacion-piernas', 'superman'] },
+  { id: 'anclaje', name: 'Banda en la puerta', rounds: 3, list: ['jalon', 'curl-femoral', 'press-pecho', 'encogimiento-banda'] },
 ];
+const anchored = e => !!e.needs?.startsWith('Anclaje');
+
+// The next exercise for the same area that is not in the workout. It asks for a band or an anchor only if the old one did.
+export function swap(list, id, hasBand) {
+  const old = byId[id], at = exercises.indexOf(old);
+  return [...exercises.slice(at + 1), ...exercises.slice(0, at)].find(e => e.area === old.area && !list.includes(e.id)
+    && (!e.band || old.band || hasBand) && (!anchored(e) || anchored(old)))?.id;
+}
 
 // Same options and seed give the same workout, so it can live in the URL.
 export function custom({ min = 20, zona = '', banda = true, seed = 1 }) {
@@ -29,7 +38,7 @@ export function custom({ min = 20, zona = '', banda = true, seed = 1 }) {
     return out;
   };
   const pool = mix(exercises
-    .filter(e => (banda || !e.band) && !e.needs?.startsWith('Anclaje'))
+    .filter(e => (banda || !e.band) && !anchored(e))
     .map(e => [random(), e]).sort((a, b) => a[0] - b[0]).map(([, e]) => e));
   // The chosen area goes first, then exercises with a band. Others fill the workout when there are few.
   const rank = e => (e.area === zona ? 2 : 0) + (banda && e.band ? 1 : 0);
@@ -50,7 +59,7 @@ export function steps(workout, level) {
 export const minutes = w => w.rounds * w.list.length;
 export const gear = list => {
   const all = list.map(id => byId[id]);
-  return [...new Set([all.some(e => e.band) && 'Banda elástica', ...all.map(e => e.needs)])].filter(Boolean);
+  return [...new Set([all.some(e => e.band) && 'Banda elástica', ...all.map(e => anchored(e) ? 'Anclaje de puerta' : e.needs)])].filter(Boolean);
 };
 
 export const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -94,8 +103,8 @@ export const trophies = [
   { name: '20 ejercicios distintos', ex: 'jalon', need: 20, of: s => s.tried },
 ];
 
-// Suggest the workout that has waited longest.
-export function today(log) {
+// Suggest the workout that has waited longest, from those the user has the material for.
+export function today(log, hasBand) {
   const last = w => log.reduce((t, l) => l.id === w.id ? Math.max(t, Date.parse(l.at)) : t, 0);
-  return workouts.reduce((best, w) => last(w) < last(best) ? w : best);
+  return workouts.filter(w => w.list.every(id => (hasBand || !byId[id].band) && !anchored(byId[id]))).reduce((best, w) => last(w) < last(best) ? w : best);
 }

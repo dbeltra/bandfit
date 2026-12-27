@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { exercises, areas } from './exercises.js';
-import { custom, steps, stats, today, workouts, byId, minutes } from './workouts.js';
+import { custom, swap, gear, steps, stats, today, workouts, byId, minutes } from './workouts.js';
 import { clean } from './store.js';
 import { pose, phase, LEN } from './pose.js';
 
@@ -30,6 +30,17 @@ for (const min of [10, 20, 30]) for (const zona of ['', ...Object.keys(areas)]) 
   if (zona) assert.equal(w.list.filter(id => byId[id].area === zona).length, Math.min(w.list.length,
     exercises.filter(e => e.area === zona && (banda || !e.band) && !e.needs?.startsWith('Anclaje')).length));
 }
+const reach = new Set(workouts.flatMap(w => w.list));
+for (let seed = 1; seed < 200; seed++) for (const banda of [true, false]) custom({ seed, min: 30, banda }).list.forEach(id => reach.add(id));
+assert.deepEqual(exercises.filter(e => !reach.has(e.id)).map(e => e.id), [], 'in no workout');
+const whole = workouts[0].list.map(id => byId[id].area);
+assert.ok(whole.every((a, i) => a !== whole[(i + 1) % whole.length]), 'same area twice in a row');
+for (const w of workouts) for (const id of w.list) {
+  const next = swap(w.list, id, false);
+  if (next) assert.ok(byId[next].area === byId[id].area && !w.list.includes(next) && (!byId[next].band || byId[id].band), `swap ${id}`);
+}
+assert.equal(swap(workouts[0].list, 'flexion', false), 'flexion-inclinada');
+assert.deepEqual(gear(workouts.at(-1).list), ['Banda elástica', 'Anclaje de puerta']);
 const plan = steps(workouts[0], 'fuerte');
 assert.equal(plan.length, 36);
 assert.deepEqual(plan.slice(0, 3).map(s => [s.kind, s.ex, s.secs]), [['rest', 'sentadilla', 10], ['work', 'sentadilla', 50], ['rest', 'flexion', 10]]);
@@ -41,9 +52,12 @@ assert.deepEqual([stats(log, 2, sunday).streak, stats(log, 2, sunday).thisWeek],
 assert.equal(stats([...log, on(12, 27)], 2, sunday).streak, 3);
 assert.equal(stats(log, 3, sunday).streak, 0);
 assert.notEqual(today(log).id, 'entero');
+assert.ok(!today(log, false).list.some(id => byId[id].band));
+assert.equal(today(log, true).id, 'entero-banda');
 
 const dirty = clean({ log: [{ at: 'x' }, null, { at: log[0].at, id: '<b>', secs: 5, done: ['nope', 'constructor', 'flexion'] }], level: 'toString', goal: 99, own: [{ id: 'r1', name: ' Roja ', color: '#ff0000' }, { id: 'x', name: 'Mala', color: 'red;}' }], bands: { flexion: 'x', jalon: 'r1' }, session: { workout: { list: [] } } });
 assert.deepEqual([dirty.log.length, dirty.log[0].done, dirty.level, dirty.goal, dirty.own, dirty.bands, dirty.session], [1, ['flexion'], 'normal', 3, [{ id: 'r1', name: 'Roja', color: '#ff0000' }], { jalon: 'r1' }, null]);
+assert.deepEqual(clean({ reps: { flexion: 12, jalon: 999, plancha: '<b>', nope: 3 } }).reps, { flexion: 12 });
 assert.deepEqual(clean(null).log, []);
 
 // Everything must be on the offline list, and exist.

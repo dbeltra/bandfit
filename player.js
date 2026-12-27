@@ -1,7 +1,7 @@
 import { figure, draw } from './figure.js';
 import { phase } from './pose.js';
 import { icons } from './icons.js';
-import { byId, levels, steps, stats, trophies } from './workouts.js';
+import { byId, levels, steps, swap, stats, trophies } from './workouts.js';
 import { store, save, bandOf, esc } from './store.js';
 
 const box = document.querySelector('#player');
@@ -94,9 +94,11 @@ function enter(i) {
   const round = run.workout.rounds > 1 ? `Ronda ${s.round} de ${run.workout.rounds}` : '';
   $('.say').innerHTML = rest
     ? `<h1>${i ? 'Descansa' : 'Prepárate'}</h1><p>Después, ${ex.name.toLowerCase()}</p>`
-    : `<h1>${ex.name}</h1><p>${round}</p>`;
+    : `<h1>${ex.name}</h1><p>${[round, store.reps[ex.id] && `La última vez, ${store.reps[ex.id]}`].filter(Boolean).join('. ')}</p>`;
+  const before = run.plan[i - 1]?.ex;
   $('.extra').innerHTML = rest
-    ? (ex.band ? bandPicker(ex.id) : '') + `<button class="secondary" data-p="more">Añadir 15 s</button>`
+    ? (before ? repsPicker(before) : '') + (ex.band ? bandPicker(ex.id) : '') + `<div class="row"><button class="secondary" data-p="more">Añadir 15 s</button>
+      ${swapFor(ex.id) ? '<button class="secondary" data-p="swap">Cambiar ejercicio</button>' : ''}</div>`
     : `<p class="tip">${ex.sides ? 'Cambia de lado a la mitad.' : ex.steps[2]}</p>`;
   if (rest) say(`${i ? 'Descansa. Después' : 'Prepárate para'}, ${ex.name}`);
   else { beep(880, 0.35); navigator.vibrate?.(200); say(ex.name); }
@@ -108,6 +110,13 @@ export const bandPicker = id => store.own.length ? `
     <select data-band="${id}"><option value="">Sin elegir</option>${store.own.map(b =>
       `<option value="${b.id}"${bandOf(id) === b ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
   </label>` : '';
+
+const swapFor = id => swap(run.workout.list, id, store.own.length > 0);
+const repsPicker = id => byId[id].hold ? '' : `
+  <label class="picker">Repeticiones hechas
+    <select data-reps="${id}" aria-label="Repeticiones hechas, ${byId[id].name.toLowerCase()}"><option value="">Sin apuntar</option>${Array.from({ length: 60 }, (_, n) =>
+      `<option${store.reps[id] === n + 1 ? ' selected' : ''}>${n + 1}</option>`).join('')}</select>
+  </label>`;
 
 function paint() {
   const secs = Math.max(0, Math.ceil(run.left / 1000)), total = step().secs * 1000;
@@ -208,6 +217,7 @@ function finish() {
       ${left > 0 ? `Te ${left === 1 ? 'falta' : 'faltan'} ${count(left, 'día', 'días')} para tu objetivo de esta semana.` : 'Has cumplido tu objetivo de esta semana.'}</p>
     ${saved ? '' : '<p role="alert">No se ha podido guardar. Libera espacio en el navegador.</p>'}
     ${fresh.length ? `<p class="won">Trofeo nuevo: ${fresh.map(t => t.name).join(', ')}.</p>` : ''}
+    ${repsPicker(done.at(-1))}
     <fieldset><legend>¿Cómo ha ido?</legend>
       <button class="secondary" data-feel="1">Fácil</button>
       <button class="secondary" data-feel="0">Bien</button>
@@ -237,6 +247,15 @@ const actions = {
   toggle() { run.playing ? pause() : resume(); },
   next: advance,
   prev() { enter(Math.max(0, run.i - 1)); },
+  swap() {
+    const id = step().ex, next = swapFor(id), { left } = run;
+    run.workout = { ...run.workout, list: run.workout.list.map(o => o === id ? next : o) };
+    run.plan = steps(run.workout, run.level);
+    enter(run.i);
+    run.left = left;
+    paint();
+    ($('[data-p=swap]') ?? $('[data-p=toggle]')).focus();
+  },
   more() { run.left += 15000; paint(); },
   sound() { save({ sound: !store.sound }); if (!store.sound) window.speechSynthesis?.cancel(); paintSound(); },
 };

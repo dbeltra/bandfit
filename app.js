@@ -46,7 +46,7 @@ function week(s) {
 }
 
 function home() {
-  const w = today(store.log), s = stats(store.log, store.goal), open = store.session;
+  const w = today(store.log, store.own.length > 0), s = stats(store.log, store.goal), open = store.session;
   const rest = workouts.filter(o => o !== w);
   return `
   <h1 class="brand">bandfit</h1>
@@ -97,7 +97,7 @@ function workoutPage(view) {
   </article>`;
 }
 
-const mat = (e, view) => `<li class="mat ${e.area}"><a href="${link({ ...view, ejercicio: e.id })}">${figure(e)}<h3>${e.name}</h3></a></li>`;
+const mat = (e, view, h = 'h3') => `<li class="mat ${e.area}"><a href="${link({ ...view, ejercicio: e.id })}">${figure(e)}<${h}>${e.name}</${h}></a></li>`;
 
 const library = view => `
   <h1 class="brand">Ejercicios</h1>
@@ -107,7 +107,7 @@ const library = view => `
   </div>
   <ul class="mats">${exercises
     .filter(e => (!view.zona || e.area === view.zona) && (!view.banda || !!e.band === (view.banda === 'con')))
-    .map(e => mat(e, view)).join('')}</ul>`;
+    .map(e => mat(e, view, 'h2')).join('')}</ul>`;
 
 const detail = (e, view) => `
   <article class="detail ${e.area}">
@@ -115,7 +115,8 @@ const detail = (e, view) => `
       <button class="round turn" data-do="turn" aria-label="Girar la figura">${icons.turn}</button></div>
     <div class="info">
       <h1 tabindex="-1">${e.name}</h1>
-      <p class="dose">${e.dose}</p>
+      <p class="dose">Por separado, ${e.dose}</p>
+      ${store.reps[e.id] ? `<p>La última vez hiciste ${plural(store.reps[e.id], 'repetición', 'repeticiones')}.</p>` : ''}
       <dl>
         <dt>Músculos</dt><dd>${e.muscles}</dd>
         <dt>Material</dt><dd>${[e.band && 'Banda elástica', e.needs].filter(Boolean).join('. ') || 'Ninguno'}</dd>
@@ -254,7 +255,15 @@ document.addEventListener('change', async e => {
     const key = t.type === 'color' ? 'color' : 'name', value = t.value.trim();
     // An empty name would leave a band that nobody can pick.
     if (value) save({ own: store.own.map(b => b.id === own.dataset.own ? { ...b, [key]: value } : b) });
-    paint();
+    // No repaint here: it would take the focus from the next field.
+    const { name } = store.own.find(b => b.id === own.dataset.own);
+    if (key === 'name') t.value = name;
+    for (const [i, label] of ['Color de', 'Nombre de', 'Quitar'].entries()) own.querySelectorAll('input, button')[i].setAttribute('aria-label', `${label} ${name}`);
+  }
+  if (t.dataset.reps) {
+    const reps = { ...store.reps };
+    if (t.value) reps[t.dataset.reps] = Number(t.value); else delete reps[t.dataset.reps];
+    save({ reps });
   }
   if (t.dataset.band) {
     const bands = { ...store.bands };
@@ -271,8 +280,9 @@ document.addEventListener('change', async e => {
         next.log = [...store.log, ...next.log.filter(w => !known.has(w.at))].sort((a, b) => a.at.localeCompare(b.at));
         next.own = [...store.own, ...next.own.filter(b => !store.own.some(o => o.id === b.id))];
         next.bands = { ...next.bands, ...store.bands };
+        next.reps = { ...next.reps, ...store.reps };
         next.won = [...new Set([...store.won, ...next.won])];
-        text = save({ log: next.log, own: next.own, bands: next.bands, won: next.won })
+        text = save({ log: next.log, own: next.own, bands: next.bands, reps: next.reps, won: next.won })
           ? `Copia recuperada. Tienes ${plural(store.log.length, 'entreno', 'entrenos')}.` : 'No se ha podido guardar. Libera espacio en el navegador.';
         paint();
       }
@@ -296,7 +306,7 @@ function tick(ms) {
       draw(main.querySelector('.stage .figure'), ex, still.matches ? 1 : phase(ms), yaw.now);
     }
     const hero = main.querySelector('[data-hero]');
-    if (hero && !still.matches) {
+    if (hero && !still.matches && hero.getBoundingClientRect().bottom > 0) {
       // Two repetitions of each exercise, then the next one.
       const w = workouts.find(o => o.id === hero.dataset.hero), n = Math.floor(ms / 6400) % w.list.length, now = byId[w.list[n]];
       if (heroStep !== n || !hero.classList.contains(now.area)) {
