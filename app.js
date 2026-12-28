@@ -2,8 +2,8 @@ import { exercises, areas } from './exercises.js';
 import { figure, draw } from './figure.js';
 import { phase } from './pose.js';
 import { icons } from './icons.js';
-import { byId, workouts, custom, minutes, gear, levels, stats, trophies, today, dayKey, monday, mainArea } from './workouts.js';
-import { store, save, clean, noteReps, esc } from './store.js';
+import { byId, workouts, custom, minutes, gear, levels, stats, trophies, today, target, mostReps, dayKey, monday, mainArea } from './workouts.js';
+import { store, save, clean, noteReps, targetText, esc } from './store.js';
 import { play, active, askQuit, bandPicker } from './player.js';
 
 const main = document.querySelector('main');
@@ -93,12 +93,12 @@ function workoutPage(view) {
     </fieldset>
     <label class="check"><input type="checkbox" data-warm${store.warm ? ' checked' : ''}>Calentar antes, 2 min más</label>
     <h2>${w.rounds > 1 ? `${w.rounds} rondas de ${w.list.length} ejercicios` : `${w.list.length} ejercicios`}</h2>
-    <ul class="mats small">${w.list.map(id => mat(byId[id], view)).join('')}</ul>
+    <ul class="mats small">${w.list.map(id => mat(byId[id], view, 'h3', targetText(id))).join('')}</ul>
     <div class="go"><button class="primary" data-do="start" data-id="${w.id}">Empezar</button></div>
   </article>`;
 }
 
-const mat = (e, view, h = 'h3') => `<li class="mat ${e.area}"><a href="${link({ ...view, ejercicio: e.id })}">${figure(e)}<${h}>${e.name}</${h}></a></li>`;
+const mat = (e, view, h = 'h3', goal = '') => `<li class="mat ${e.area}"><a href="${link({ ...view, ejercicio: e.id })}">${figure(e)}<${h}>${e.name}</${h}>${goal && `<span class="goal">${goal}</span>`}</a></li>`;
 
 const library = view => `
   <h1 class="brand">Ejercicios</h1>
@@ -131,6 +131,9 @@ const detail = (e, view) => `
         <dt>Músculos</dt><dd>${e.muscles}</dd>
         <dt>Material</dt><dd>${[e.band && 'Banda elástica', e.needs].filter(Boolean).join('. ') || 'Ninguno'}</dd>
       </dl>
+      ${e.hold ? '' : `<label class="picker">${e.sides ? 'Objetivo por lado' : 'Objetivo por serie'}
+        <select data-target="${e.id}"><option value="">Automático, ${target(e, store.level)}</option>${Array.from({ length: mostReps(e) - 2 }, (_, i) =>
+          `<option${store.targets[e.id] === i + 3 ? ' selected' : ''}>${i + 3}</option>`).join('')}</select></label>`}
       ${e.band ? bandPicker(e.id) || `<p><a href="${link({ ver: 'progreso' })}">Añade tus bandas</a> para guardar cuál usas aquí.</p>` : ''}
       <ol>${e.steps.map(s => `<li>${s}</li>`).join('')}</ol>
       <h2>Error común</h2><p>${e.mistake}</p>
@@ -259,7 +262,12 @@ main.addEventListener('submit', e => {
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.warm !== undefined) save({ warm: t.checked });
-  if (t.name === 'level') save({ level: t.value });
+  if (t.name === 'level') { save({ level: t.value }); paint(); main.querySelector('[name=level]:checked').focus({ preventScroll: true }); }
+  if (t.dataset.target) {
+    const targets = { ...store.targets };
+    if (t.value) targets[t.dataset.target] = Number(t.value); else delete targets[t.dataset.target];
+    save({ targets });
+  }
   if (t.dataset.goal !== undefined) { save({ goal: Number(t.value) }); paint(); main.querySelector('[data-goal]').focus(); }
   if (t.dataset.who !== undefined) { save({ who: t.value }); paint(); main.querySelector('[data-who]').focus(); }
   const own = t.closest('[data-own]');
@@ -290,8 +298,9 @@ document.addEventListener('change', async e => {
         next.bands = { ...next.bands, ...store.bands };
         for (const id in store.reps) next.reps[id] = [...(next.reps[id] ?? []), ...store.reps[id]];
         next.reps = clean({ reps: next.reps }).reps;
+        next.targets = { ...next.targets, ...store.targets };
         next.won = [...new Set([...store.won, ...next.won])];
-        text = save({ log: next.log, own: next.own, bands: next.bands, reps: next.reps, won: next.won })
+        text = save({ log: next.log, own: next.own, bands: next.bands, reps: next.reps, targets: next.targets, won: next.won })
           ? `Copia recuperada. Tienes ${plural(store.log.length, 'entreno', 'entrenos')}.` : 'No se ha podido guardar. Libera espacio en el navegador.';
         paint();
       }

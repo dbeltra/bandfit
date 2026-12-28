@@ -9,6 +9,16 @@ export const levels = {
   fuerte: { name: 'Fuerte', work: 50, rest: 10 },
 };
 
+// Repetitions for one set, for each side when the exercise has sides. Zero means that only the time counts.
+// The number of `dose` is for 40 seconds, and no repetition is faster than 2.5 seconds unless the user asks for it.
+export const mostReps = ex => ex.sides ? 10 : 20;
+export const setSecs = (ex, level) => levels[level].work / (ex.sides ? 2 : 1);
+export function target(ex, level, own) {
+  if (ex.hold) return 0;
+  const n = Number(ex.dose.match(/ de (\d+)/)[1]);
+  return own ?? Math.min(Math.round(n * levels[level].work / 40), Math.floor(setSecs(ex, level) / 2.5));
+}
+
 export const workouts = [
   { id: 'entero', name: 'Cuerpo entero', rounds: 3, list: ['sentadilla', 'flexion', 'puente', 'plancha', 'zancada', 'superman'] },
   { id: 'entero-banda', name: 'Cuerpo entero con banda', rounds: 3, list: ['remo-inclinado', 'sentadilla-banda', 'press-hombros', 'flexion', 'curl-biceps', 'encogimiento'] },

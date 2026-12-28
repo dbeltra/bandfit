@@ -211,6 +211,10 @@ input[type=color]::-webkit-color-swatch { border: 1px solid #8a88a3; border-radi
 .facts > :first-child { white-space: nowrap; }
 .extra .secondary { background: rgb(255 255 255 / .7); }
 .tip { max-width: 24rem; }
+.count { font-size: 1.25rem; }
+.count b { font-size: 2.25rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#player .scene .next { position: absolute; top: 0; right: 0; width: 6.5rem; padding-bottom: .25rem; background: var(--tint, #fff); border-radius: .25rem; font-size: .75rem; }
+#player .scene .next .figure { position: static; height: 4.5rem; }
 .controls { display: flex; align-items: center; gap: 2rem; }
 .controls .big { width: 5rem; height: 5rem; background: var(--ink); color: #fff; }
 .big .icon { width: 2.25rem; height: 2.25rem; }
@@ -247,6 +251,7 @@ input[type=color]::-webkit-color-swatch { border: 1px solid #8a88a3; border-radi
 .mat a:focus-visible { outline-offset: -6px; }
 .mats.small { grid-template-columns: repeat(auto-fill, minmax(min(calc(33.33% - 2px), 11rem), 1fr)); }
 .mats.small a { padding: .75rem .5rem 1.25rem; }
+.goal { font-size: .8125rem; }
 .mats.small :is(h2, h3) { font-size: .875rem; }
 .mat :is(h2, h3) { font-size: 1.0625rem; }
 

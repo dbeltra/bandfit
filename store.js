@@ -1,7 +1,7 @@
-import { byId, levels, steps, dayKey } from './workouts.js';
+import { byId, levels, steps, dayKey, target, mostReps } from './workouts.js';
 
 const KEY = 'bandfit';
-const empty = () => ({ log: [], level: 'normal', goal: 3, who: 'mujer', sound: true, warm: true, own: [], bands: {}, reps: {}, won: [], session: null });
+const empty = () => ({ log: [], level: 'normal', goal: 3, who: 'mujer', sound: true, warm: true, own: [], bands: {}, reps: {}, targets: {}, won: [], session: null });
 
 // Also the gate for imported files: keeps only fields and ids that the app knows.
 export function clean(raw) {
@@ -29,6 +29,8 @@ export function clean(raw) {
     const good = list.filter(r => Array.isArray(r) && /^\d{4}-\d\d-\d\d$/.test(r[0]) && !Number.isNaN(Date.parse(r[0])) && Number.isInteger(r[1]) && r[1] > 0 && r[1] <= 60);
     if (good.length) s.reps[id] = Object.entries(Object.fromEntries(good)).sort(([a], [b]) => a.localeCompare(b));
   }
+  for (const [id, n] of Object.entries(raw.targets ?? {}))
+    if (ids([id]).length && !byId[id].hold && Number.isInteger(n) && n >= 3 && n <= mostReps(byId[id])) s.targets[id] = n;
   if (Array.isArray(raw.won)) s.won = raw.won.filter(n => typeof n === 'string');
   const o = raw.session;
   if (o?.workout && ids(o.workout.list).length && Object.hasOwn(levels, o.level) && Number.isInteger(o.i) && o.i >= 0) {
@@ -47,6 +49,11 @@ function load() {
 }
 export const store = load();
 export const bandOf = id => store.own.find(b => b.id === store.bands[id]);
+export const targetOf = (id, level = store.level) => target(byId[id], level, store.targets[id]);
+export const targetText = (id, level = store.level) => {
+  const n = targetOf(id, level);
+  return n ? `${n} ${byId[id].sides ? 'por lado' : 'repeticiones'}` : `${levels[level].work} segundos`;
+};
 export const repsOf = (id, day = '') => (store.reps[id] ?? []).findLast(([d]) => !day || d === day)?.[1];
 export function noteReps(id, n) {
   const day = dayKey(new Date()), list = (store.reps[id] ?? []).filter(([d]) => d !== day);

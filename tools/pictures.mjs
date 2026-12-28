@@ -3,7 +3,7 @@
 import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { exercises, warmups } from '../exercises.js';
+import { exercises, warmups, breather } from '../exercises.js';
 
 const root = new URL('../', import.meta.url);
 const types = { js: 'text/javascript', css: 'text/css' };
@@ -20,9 +20,9 @@ const browser = await chromium.launch({ channel: 'chrome' }), page = await brows
 page.on('pageerror', err => { throw err; });
 await page.goto(`http://127.0.0.1:${server.address().port}/`);
 const render = (who, id, size, color, zoom) => page.evaluate(async ([who, id, size, color, zoom]) => {
-  const { exercises, warmups } = await import('./exercises.js'), body = await import('./body.js');
+  const { exercises, warmups, breather } = await import('./exercises.js'), body = await import('./body.js');
   await body.prepare(who);
-  body.draw(null, [...exercises, ...warmups].find(e => e.id === id), 1, { who, size: size * 2 });
+  body.draw(null, [...exercises, ...warmups, breather].find(e => e.id === id), 1, { who, size: size * 2 });
   const out = Object.assign(document.createElement('canvas'), { width: size, height: size }), c = out.getContext('2d');
   if (color) { c.fillStyle = color; c.fillRect(0, 0, size, size); }
   const s = size * zoom;
@@ -33,7 +33,7 @@ const render = (who, id, size, color, zoom) => page.evaluate(async ([who, id, si
 
 for (const who of ['mujer', 'hombre']) {
   await mkdir(new URL(`img/${who}/`, root), { recursive: true });
-  for (const e of [...exercises, ...warmups]) await writeFile(new URL(`img/${who}/${e.id}.webp`, root), await render(who, e.id, 360, '', 1), 'base64');
+  for (const e of [...exercises, ...warmups, breather]) await writeFile(new URL(`img/${who}/${e.id}.webp`, root), await render(who, e.id, 360, '', 1), 'base64');
 }
 for (const [file, size] of [['icon-512', 512], ['icon-192', 192], ['apple-touch-icon', 180]])
   await writeFile(new URL(`${file}.png`, root), await render('mujer', 'sentadilla', size, '#d6dce7', 1.25), 'base64');

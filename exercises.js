@@ -27,7 +27,7 @@ export const exercises = [
     ],
     mistake: 'Levantar los talones. Baja menos y reparte el peso en todo el pie.',
     move: {
-      stance: 0.17, kneeOut: 0.35, a: { ...stand, hand: [97, 99] }, b: { ...low, hand: [138, 101] },
+      stance: 0.17, kneeOut: 0.35, reach: 0.31, a: { ...stand, hand: [97, 99] }, b: { ...low, hand: [138, 101] },
     },
   },
   {
@@ -41,7 +41,7 @@ export const exercises = [
     ],
     mistake: 'Inclinar el cuerpo hacia delante. Mantén el pecho alto y da un paso más largo.',
     move: {
-      reach: 0.2, flare: 0.8, a: { hip: [108, 99], lean: 0, hand: [111, 96], foot: [112, 178], foot2: [108, 178] },
+      reach: 0.32, flare: 0.8, a: { hip: [108, 99], lean: 0, hand: [111, 96], foot: [112, 178], foot2: [108, 178] },
       b: { hip: [88, 131], lean: 4, hand: [92, 128], foot: [116, 178], foot2: [32, 169], toe2: [6, 8] },
     },
   },
@@ -71,7 +71,7 @@ export const exercises = [
     ],
     mistake: 'Rebotar abajo. Haz una pausa corta antes de cada repetición.',
     move: {
-      knee: 0, a: { ...stand, hip: [99, 99], hand: [101, 99.5] }, b: { ...stand, hip: [103, 88], hand: [105, 88.5], foot: [103, 167], toe: [10, 9] },
+      knee: 0, reach: 0.29, a: { ...stand, hip: [99, 99], hand: [101, 99.5] }, b: { ...stand, hip: [103, 88], hand: [105, 88.5], foot: [103, 167], toe: [10, 9] },
     },
   },
   {
@@ -190,7 +190,7 @@ export const exercises = [
     ],
     mistake: 'Balancear la espalda para tirar. Deja el pecho quieto y usa una banda más suave.',
     move: {
-      toe: [2, -13], band: { to: [151, 168] },
+      toe: [2, -13], reach: 0.24, band: { to: [151, 168] },
       a: { hip: [68, 173], lean: 8, curl: 10, hand: [116, 140], foot: [146, 176] }, b: { hip: [68, 173], lean: -4, hand: [80, 143], foot: [146, 176] },
     },
   },
@@ -205,7 +205,7 @@ export const exercises = [
     ],
     mistake: 'Redondear la espalda. Inclínate menos y saca el pecho.',
     move: {
-      reach: 0.27, band: { to: [98, 184], wide: 0.2 }, a: { ...bent, hand: [114, 125] }, b: { ...bent, hand: [92, 107] },
+      reach: 0.3, band: { to: [98, 184], wide: 0.2 }, a: { ...bent, hand: [114, 125] }, b: { ...bent, hand: [92, 107] },
     },
   },
   {
@@ -235,7 +235,7 @@ export const exercises = [
     ],
     mistake: 'Bajar demasiado. Para si te molesta la parte delantera del hombro.',
     move: {
-      chair: [66, -1], palm: 'floor', reach: 0.2, flare: 0.1,
+      chair: [66, -1], palm: 'floor', reach: 0.28, flare: 0.1,
       a: { hip: [75, 136], lean: -6, hand: [62, 136], foot: [138, 178] }, b: { hip: [78, 160], lean: -8, hand: [62, 136], foot: [138, 178] },
     },
   },
@@ -279,7 +279,7 @@ export const exercises = [
     ],
     mistake: 'Balancear todo el brazo. Mueve solo el antebrazo.',
     move: {
-      free: 'arm', flare: 0.05, reach: 0.27, band: { to: [98, 184], wide: 0.2 }, a: { ...bent, lean: 60, hand: [98, 118] }, b: { ...bent, lean: 60, hand: [77, 106.6] },
+      free: 'arm', flare: 0.05, reach: 0.3, band: { to: [98, 184], wide: 0.2 }, a: { ...bent, lean: 60, hand: [98, 118] }, b: { ...bent, lean: 60, hand: [77, 106.6] },
     },
   },
   {
@@ -293,7 +293,7 @@ export const exercises = [
     ],
     mistake: 'Abrir los codos. Mantenlos cerca de las orejas.',
     move: {
-      free: 'arm', flare: 0.05, reach: 0.12, band: { to: [62, 182], wide: 0.2 }, a: { ...kneel, hand: [86, 89] }, b: { ...kneel, hand: [104, 53.4] },
+      free: 'arm', flare: 0.05, reach: 0.155, band: { to: [62, 182], wide: 0.2 }, a: { ...kneel, hand: [86, 89] }, b: { ...kneel, hand: [104, 53.4] },
     },
   },
   {
@@ -375,7 +375,7 @@ export const warmups = [
   {
     id: 'marcha', name: 'Marcha en el sitio', tip: 'Sube las rodillas sin prisa y mueve los brazos.', period: 1500, turns: true,
     move: {
-      reach: 0.24, a: { ...stand, hand: [106, 93], hand2: [106, 93] },
+      reach: 0.31, a: { ...stand, hand: [106, 93], hand2: [106, 93] },
       b: { ...stand, foot: [118, 142], toe: [12, 3], foot2: [100, 178], hand: [84, 96], hand2: [119, 71] },
     },
   },
@@ -385,10 +385,20 @@ export const warmups = [
   },
   {
     id: 'brazos-arriba', name: 'Brazos arriba', tip: 'Sube los brazos por delante y bájalos despacio.',
-    move: { free: 'arm', elbow: 0, a: { ...stand, hand: [101, 100] }, b: { ...stand, hand: [103, 11.5] } },
+    move: { free: 'arm', elbow: 0, reach: 0.31, a: { ...stand, hand: [101, 100] }, b: { ...stand, hand: [103, 11.5] } },
   },
   {
     id: 'inclinacion', name: 'Inclinación de cadera', tip: 'Lleva la cadera hacia atrás con la espalda recta.',
     move: { stance: 0.15, a: { ...stand, hand: 'head' }, b: { hip: [80, 104], lean: 62, nod: -18, foot: [100, 178], hand: 'head' } },
   },
 ];
+
+// What the athlete does in a rest: hands on the hips and slow, deep breaths.
+export const breather = {
+  id: 'descanso', period: 4500,
+  move: {
+    stance: 0.17, reach: 0.24, flare: 2, palm: 'hip',
+    a: { hip: [94, 99.5], lean: 5, curl: 9, nod: 4, foot: [100, 178], hand: [92, 90] },
+    b: { ...stand, lean: 0, curl: -7, nod: -5, hand: [92, 89] },
+  },
+};

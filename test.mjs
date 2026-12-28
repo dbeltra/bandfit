@@ -1,14 +1,14 @@
 // Run: node test.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { exercises, warmups, areas } from './exercises.js';
-import { custom, swap, gear, steps, stats, today, workouts, byId, minutes } from './workouts.js';
+import { exercises, warmups, breather, areas } from './exercises.js';
+import { custom, swap, gear, steps, target, setSecs, levels, stats, today, workouts, byId, minutes } from './workouts.js';
 import { clean } from './store.js';
 import { pose, phase, LEN } from './pose.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const bad = [], arm = LEN.arm[0] + LEN.arm[1], leg = LEN.leg[0] + LEN.leg[1];
-for (const ex of [...exercises, ...warmups]) for (let i = 0; i <= 10; i++) {
+for (const ex of [...exercises, ...warmups, breather]) for (let i = 0; i <= 10; i++) {
   const p = pose(ex, i / 10), at = `${ex.id} at ${i / 10}`;
   if (p.hand && dist(p.shoulder, p.hand) > arm + 2.5) bad.push(`${at}: hand ${(dist(p.shoulder, p.hand) - arm).toFixed(1)} out of reach`);
   for (const f of [p.foot, p.foot2]) if (dist(p.hip, f) > leg + 1.5) bad.push(`${at}: foot ${(dist(p.hip, f) - leg).toFixed(1)} out of reach`);
@@ -32,6 +32,12 @@ for (const min of [10, 20, 30]) for (const zona of ['', ...Object.keys(areas)]) 
   if (zona) assert.equal(w.list.filter(id => byId[id].area === zona).length, Math.min(w.list.length,
     exercises.filter(e => e.area === zona && (banda || !e.band) && !e.needs?.startsWith('Anclaje')).length));
 }
+for (const e of exercises) for (const level in levels) {
+  const n = target(e, level), pace = setSecs(e, level) / n;
+  assert.ok(e.hold ? n === 0 : n >= 4 && pace >= 2.5 && pace <= 7.5, `${e.id} ${level}: ${n} repetitions, ${pace} s`);
+}
+assert.deepEqual([target(byId.sentadilla, 'normal'), target(byId.zancada, 'normal'), target(byId.flexion, 'suave'), target(byId.flexion, 'suave', 11)], [12, 8, 6, 11]);
+assert.deepEqual(clean({ targets: { flexion: 11, zancada: 11, plancha: 9, marcha: 5, pica: 2 } }).targets, { flexion: 11 });
 const reach = new Set(workouts.flatMap(w => w.list));
 for (let seed = 1; seed < 200; seed++) for (const banda of [true, false]) custom({ seed, min: 30, banda }).list.forEach(id => reach.add(id));
 assert.deepEqual(exercises.filter(e => !reach.has(e.id)).map(e => e.id), [], 'in no workout');
@@ -71,5 +77,5 @@ assert.deepEqual(clean(null).log, []);
 const sw = readFileSync(new URL('sw.js', import.meta.url), 'utf8');
 const files = new Function('addEventListener', `${sw}; return FILES;`)(() => {});
 for (const f of files) assert.ok(existsSync(new URL(f, import.meta.url)), `missing file: ${f}`);
-for (const e of [...exercises, ...warmups]) assert.ok(files.includes(`img/mujer/${e.id}.webp`), `not offline: ${e.id}`);
+for (const e of [...exercises, ...warmups, breather]) assert.ok(files.includes(`img/mujer/${e.id}.webp`), `not offline: ${e.id}`);
 console.log(`ok: ${exercises.length} exercises`);
