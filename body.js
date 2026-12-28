@@ -18,13 +18,11 @@ const ramp = new T.DataTexture(Uint8Array.from({ length: 256 }, (_, i) => {
 ramp.needsUpdate = true;
 const toon = (color, more) => new T.MeshToonMaterial({ color, gradientMap: ramp, ...more });
 
-const looks = {
-  mujer: { wide: 1, hair: '#4a2630', band: [0, 1.7, -0.012, 0.088, 0.108], top: [1.14, 1.35, 0.128, 1.4], waist: 1.065, leg: 0.17 },
-  hombre: { wide: 1.15, hair: '#4d2f1f', band: [0, 1.745, -0.008, 0.087, 0.106], top: [0.95, 1.37, 0.16, 1.45], waist: 1.02, leg: 0.5 },
-};
+// The mannequin has wider shoulders than the drawings in pose.js.
+const WIDE = 1.08;
 
 let renderer, scene, camera, sun, failed = false;
-const people = {};
+let who;
 
 function setup() {
   renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -48,30 +46,17 @@ function setup() {
   scene.add(sun, sun.target, floor);
 }
 
-// The model wears only underwear. Clothes are painted by position on the unposed body, with borders as wide as one pixel.
-function dress(material, look) {
-  material.customProgramCacheKey = () => look.hair; // Otherwise both athletes share one shader, and its clothes.
-  material.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;\n// The shoes cover the toes.\ntransformed += normal * 0.012 * (1.0 - smoothstep(0.08, 0.1, position.y));');
-    const f = n => n.toFixed(3);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vRest;
-        void paint(inout vec3 base, vec3 color, float inside) { base = mix(base, color, smoothstep(-0.8, 0.8, inside / max(fwidth(inside), 1e-5))); }`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        float w = abs(vRest.x), h = vRest.y;
-        vec3 ink = vec3(0.023, 0.021, 0.084);
-        float arm = mix(0.3, ${f(look.top[2])}, smoothstep(${f(look.top[1] - 0.05)}, ${f(look.top[1] + 0.03)}, h));
-        paint(diffuseColor.rgb, vec3(0.9), min(min(h - ${f(look.top[0])}, arm - w), ${f(look.top[3])} + w * w * 6.0 - h));
-        paint(diffuseColor.rgb, ink, min(0.4 - w, min(h - ${f(look.leg)}, ${f(look.waist)} - h)));
-        paint(diffuseColor.rgb, vec3(0.479, 0.032, 0.112), 0.15 - h);
-        paint(diffuseColor.rgb, vec3(0.95), 0.1 - h);
-        paint(diffuseColor.rgb, ink, 0.02 - h);`);
-  };
+// Plates and joints meet at points with different normals. One shared direction for each point keeps them closed.
+const spot = p => p.map(v => v.toFixed(4)).join();
+function directions(geos) {
+  const all = {};
+  for (const { attributes: { position: p, normal: n } } of geos) for (let i = 0; i < p.count; i++)
+    (all[spot([p.getX(i), p.getY(i), p.getZ(i)])] ??= V(0, 0, 0)).add(V(n.getX(i), n.getY(i), n.getZ(i)));
+  for (const key in all) all[key] = all[key].normalize().toArray();
+  return all;
 }
-
 // Splits each triangle in four. The new points follow the curve of the surface, so the outline has no corners.
-function smooth(geo) {
+function smooth(geo, shared) {
   const old = geo.attributes, index = geo.index.array, Attribute = geo.index.constructor, names = Object.keys(old);
   const read = (name, i) => Array.from({ length: old[name].itemSize }, (_, k) => old[name].getComponent(i, k));
   const points = Array.from({ length: old.position.count }, (_, i) => Object.fromEntries(names.map(n => [n, read(n, i)])));
@@ -79,15 +64,15 @@ function smooth(geo) {
   const middle = (i, j) => {
     const key = i < j ? `${i}_${j}` : `${j}_${i}`;
     if (!middles.has(key)) {
-      const a = points[i], b = points[j], mean = n => a[n].map((v, k) => (v + b[n][k]) / 2), p = mean('position');
-      const lift = [a, b].map(q => q.normal.reduce((sum, n, k) => sum + (q.position[k] - p[k]) * n, 0));
+      const a = points[i], b = points[j], mean = n => a[n].map((v, k) => (v + b[n][k]) / 2), p = mean('position'), up = [a, b].map(q => shared[spot(q.position)]);
+      const lift = [a, b].map((q, e) => up[e].reduce((sum, n, k) => sum + (q.position[k] - p[k]) * n, 0));
       const normal = mean('normal'), long = Math.hypot(...normal) || 1, pull = {};
       for (const q of [a, b]) q.skinIndex.forEach((bone, k) => { pull[bone] = (pull[bone] ?? 0) + q.skinWeight[k]; });
       const top = Object.entries(pull).sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((n, [, w]) => n + w, 0);
       while (top.length < 4) top.push([0, 0]);
       points.push({
-        ...(a.uv && { uv: mean('uv') }), normal: normal.map(n => n / long),
-        position: p.map((v, k) => v + (lift[0] * a.normal[k] + lift[1] * b.normal[k]) / 4),
+        normal: normal.map(n => n / long),
+        position: p.map((v, k) => v + (lift[0] * up[0][k] + lift[1] * up[1][k]) / 4),
         skinIndex: top.map(([bone]) => Number(bone)), skinWeight: top.map(([, w]) => w / sum),
       });
       middles.set(key, points.length - 1);
@@ -103,34 +88,25 @@ function smooth(geo) {
 }
 
 const fingers = ['thumb', 'index', 'middle', 'ring', 'pinky'];
-async function load(name) {
-  const gltf = await new T.GLTFLoader().loadAsync(new URL(`${name}.glb`, import.meta.url).href);
-  const root = gltf.scene, look = looks[name], bones = {}, rest = {};
+async function load() {
+  const root = (await new T.GLTFLoader().loadAsync(new URL('maniqui.glb', import.meta.url).href)).scene, bones = {}, rest = {}, meshes = [];
   root.updateMatrixWorld(true);
   root.traverse(o => {
     if (o.isBone) {
       bones[o.name] = o;
       rest[o.name] = { local: o.quaternion.clone(), place: o.position.clone(), world: o.getWorldQuaternion(new T.Quaternion()), pos: o.getWorldPosition(V()) };
     }
-    if (o.isMesh) {
-      o.castShadow = o.receiveShadow = true;
-      o.frustumCulled = false;
-      const kind = o.name.replace(/[_\d]+$/, '');
-      o.material = kind === 'pelo' ? toon(look.hair) : toon('#ffffff', { map: o.material.map });
-      if (kind === 'cuerpo') { smooth(o.geometry); dress(o.material, look); }
-    }
+    if (o.isMesh) meshes.push(o);
   });
-  const [x, y, z, rx, rz] = look.band, hoop = new T.Mesh(new T.TorusGeometry(1, 0.13, 14, 64), toon(PINK));
-  const holder = new T.Group();
-  hoop.scale.set(rx, rz, 0.12);
-  hoop.rotation.x = Math.PI / 2 - 0.16;
-  hoop.position.set(x, y, z);
-  hoop.castShadow = true;
-  holder.add(hoop);
-  root.add(holder);
-  bones.Head.attach(holder);
+  const shared = directions(meshes.map(o => o.geometry));
+  for (const o of meshes) {
+    smooth(o.geometry, shared);
+    o.castShadow = o.receiveShadow = true;
+    o.frustumCulled = false;
+    o.material = toon(o.material.name === 'juntas' ? INK : '#e9e8f2');
+  }
   scene.add(root);
-  return { name, root, bones, rest };
+  return { root, bones, rest };
 }
 
 const basis = (d, f) => {
@@ -144,7 +120,7 @@ function setWorld(bone, q) {
 const place = bone => bone.getWorldPosition(V());
 
 // Two bones from root to target. `bend` points where the middle joint goes.
-function limb(who, upper, lower, end, target, bend, d0, f0, sign) {
+function limb(upper, lower, end, target, bend, d0, f0, sign) {
   const { bones: B, rest: R } = who, a = place(B[upper]);
   const l1 = R[upper].pos.distanceTo(R[lower].pos), l2 = R[lower].pos.distanceTo(R[end].pos);
   const line = target.clone().sub(a), d = Math.min(line.length(), (l1 + l2) * 0.999);
@@ -162,7 +138,7 @@ const inPlane = (from, to, side) => { // Same convention as joint() in pose.js, 
   return V(0, dz, dy).multiplyScalar(side || 1).normalize();
 };
 
-function apply(who, ex, t) {
+function apply(ex, t) {
   const p = pose(ex, t), m = ex.move, { bones: B, rest: R } = who;
   for (const n in B) { B[n].quaternion.copy(R[n].local); B[n].position.copy(R[n].place); }
   const hips = R.thigh_l.pos.clone().add(R.thigh_r.pos).multiplyScalar(0.5), tilt = turn(p.lean);
@@ -175,7 +151,9 @@ function apply(who, ex, t) {
   for (const s of [1, -1]) {
     const side = s > 0 ? '_l' : '_r', out = V(s, 0, 0), foot = s > 0 ? p.foot2 : p.foot, toe = s > 0 ? p.toe2 : p.toe;
     const ankle = at(foot, s * (m.stance ?? 0.11)), hip = place(B['thigh' + side]);
-    limb(who, 'thigh' + side, 'calf' + side, 'foot' + side, ankle,
+    // The sole stays on the mat.
+    ankle.y = Math.max(ankle.y, R['foot' + side].pos.y * Math.cos(toe));
+    limb('thigh' + side, 'calf' + side, 'foot' + side, ankle,
       inPlane(hip, ankle, p.knee).addScaledVector(out, m.kneeOut ?? 0.12), V(0, -1, 0), V(0, 0, 1), 1);
     const deg = toe * 180 / Math.PI;
     setWorld(B['foot' + side], turn(deg).multiply(R['foot' + side].world));
@@ -185,7 +163,7 @@ function apply(who, ex, t) {
     const grip = s > 0 ? p.hand2 : p.hand;
     let wrist, bend;
     if (grip) {
-      wrist = at(grip, s * (m.reach ?? 0.19) * (m.band || !['floor', 'fold', 'hip'].includes(m.palm) ? looks[who.name].wide : 1));
+      wrist = at(grip, s * (m.reach ?? 0.19) * (m.band || !['floor', 'fold', 'hip'].includes(m.palm) ? WIDE : 1));
       if (p.elbow) bend = inPlane(root, wrist, p.elbow).addScaledVector(out, m.flare ?? 0.25);
       else {
         // A straight arm keeps its length and only aims at the hand, so the elbow never pops out.
@@ -194,10 +172,10 @@ function apply(who, ex, t) {
         bend = out.clone();
       }
     } else {
-      wrist = B.Head.localToWorld(B.Head.worldToLocal(place(B.Head))).add(V(s * 0.165, 0.09, 0).applyQuaternion(turn(p.lean + p.curl + p.nod)));
+      wrist = B.Head.localToWorld(B.Head.worldToLocal(place(B.Head))).add(V(s * 0.19, 0.09, -0.02).applyQuaternion(turn(p.lean + p.curl + p.nod)));
       bend = V(s, 0, 0).add(V(0, 0, 0.35).applyQuaternion(turn(p.lean + p.curl)));
     }
-    limb(who, 'upperarm' + side, 'lowerarm' + side, 'hand' + side, wrist, bend, V(s, 0, 0), V(0, 0, 1), -1);
+    limb('upperarm' + side, 'lowerarm' + side, 'hand' + side, wrist, bend, V(s, 0, 0), V(0, 0, 1), -1);
     const hand = B['hand' + side];
     // Where the fingers and the palm point: flat on the floor, folded under the head, around the head, or on the hips.
     const head = turn(p.lean + p.curl + p.nod);
@@ -228,9 +206,9 @@ function span(mesh, a, b, r = 1) {
   mesh.quaternion.setFromUnitVectors(V(0, 1, 0), d.divideScalar(l));
   mesh.scale.set(r, l, r);
 }
-function props(who, ex, [lo, hi]) {
-  if (kitFor === who.name + ex.id) return;
-  kitFor = who.name + ex.id;
+function props(ex, [lo, hi]) {
+  if (kitFor === ex.id) return;
+  kitFor = ex.id;
   if (kit) { scene.remove(kit); kit.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   kit = new T.Group();
   const mat = new T.Mesh(new T.BoxGeometry(MAT_WIDTH, 0.018, hi - lo), toon(MATS[ex.area] ?? '#f4f4f8'));
@@ -252,14 +230,14 @@ function props(who, ex, [lo, hi]) {
     const p = at(m.band.to === 'back' ? [0, 0] : m.band.to), post = (a, b) => { const r = rod(1, INK); span(r, a, b, 0.022); kit.add(r); };
     if (m.post === 'bar') post(p.clone().add(V(-0.35, 0.02, 0)), p.clone().add(V(0.35, 0.02, 0)));
     if (m.post === 'pole') post(V(0, 0, p.z), V(0, 0.35, p.z));
-    if (m.post === 'frame') for (const x of [-1, 1].map(s => s * m.band.wide * looks[who.name].wide)) post(V(x, 0, p.z), V(x, p.y + 0.25, p.z));
+    if (m.post === 'frame') for (const x of [-1, 1].map(s => s * m.band.wide * WIDE)) post(V(x, 0, p.z), V(x, p.y + 0.25, p.z));
   }
   scene.add(kit);
 }
-function stretch(who, ex, t) {
+function stretch(ex, t) {
   const { band } = ex.move, { bones: B } = who;
   if (!band) return;
-  const wide = looks[who.name].wide, runs = [], ends = [];
+  const wide = WIDE, runs = [], ends = [];
   for (const s of [1, -1]) {
     const side = s > 0 ? '_l' : '_r';
     const from = band.from ? place(t < 0 ? B.foot_l : B.foot_r).lerp(place(t < 0 ? B.ball_l : B.ball_r), 0.1) : place(B['middle_01' + side]).lerp(place(B['hand' + side]), 0.15);
@@ -289,16 +267,15 @@ const TIP = 0.2, axes = yaw => {
   return { back, right, up: back.clone().cross(right) };
 };
 const frames = {};
-function frame(who, name, ex) {
-  const key = name + ex.id;
-  if (!frames[key]) {
+function frame(ex) {
+  if (!frames[ex.id]) {
     const { right, up } = axes(YAW), box = [9, -9, 9, -9], mat = [9, -9], m = ex.move;
     const add = (p, r) => {
       const x = p.dot(right), y = p.dot(up);
       box[0] = Math.min(box[0], x - r); box[1] = Math.max(box[1], x + r); box[2] = Math.min(box[2], y - r); box[3] = Math.max(box[3], y + r);
     };
     for (const t of [0, 0.5, 1]) {
-      apply(who, ex, t);
+      apply(ex, t);
       for (const n in who.bones) { const { z } = place(who.bones[n]); mat[0] = Math.min(mat[0], z - 0.12); mat[1] = Math.max(mat[1], z + 0.12); }
       for (const n in who.bones) add(place(who.bones[n]), n === 'Head' ? 0.25 : /hand|_03_|foot|ball/.test(n) ? 0.05 : /pelvis|spine|thigh/.test(n) ? 0.13 : 0.07);
     }
@@ -309,27 +286,25 @@ function frame(who, name, ex) {
     if (m.chair) for (const x of m.stool ? [-0.25, 0.25] : [-0.34, 0.34]) for (const d of [0, 0.44]) for (const y of [0, m.stool ? 0.46 : 0.93]) add(V(x, y, (m.chair[0] - 100) * K + m.chair[1] * d), 0.02);
     const size = Math.max(1.45, box[1] - box[0], box[3] - box[2]) * 1.16;
     // Centered sideways, with the lowest point near the bottom, so all the figures stand on one line.
-    frames[key] = { size, mat, aim: right.clone().multiplyScalar((box[0] + box[1]) / 2).addScaledVector(up, box[2] - size * 0.06 + size / 2) };
+    frames[ex.id] = { size, mat, aim: right.clone().multiplyScalar((box[0] + box[1]) / 2).addScaledVector(up, box[2] - size * 0.06 + size / 2) };
   }
-  return frames[key];
+  return frames[ex.id];
 }
 
 const canvas = () => renderer.domElement;
 export const YAW = 38;
-export function draw(host, ex, t, { who: name = 'mujer', yaw = YAW, size, color = PINK } = {}) {
+export function draw(host, ex, t, { yaw = YAW, size, color = PINK } = {}) {
   if (failed) return false;
-  const who = people[name];
-  if (!who) { people[name] = null; prepare(name); return false; }
+  if (!who) { prepare(); return false; }
   if (host && canvas().parentNode !== host) { document.querySelector('.figure.live')?.classList.remove('live'); host.append(canvas()); host.classList.add('live'); }
-  for (const n in people) if (people[n]) people[n].root.visible = n === name;
   const w = size ?? Math.round(host.clientWidth), h = size ?? Math.round(host.clientHeight);
   if (!w || !h) return true;
   const px = renderer.getPixelRatio();
   if (canvas().width !== Math.floor(w * px) || canvas().height !== Math.floor(h * px)) renderer.setSize(w, h, false);
-  const f = frame(who, name, ex);
-  props(who, ex, f.mat);
-  apply(who, ex, t);
-  stretch(who, ex, t);
+  const f = frame(ex);
+  props(ex, f.mat);
+  apply(ex, t);
+  stretch(ex, t);
   kit.bands?.forEach(piece => piece.material.color.set(color));
   const far = f.size * Math.max(1, h / w) / 2 / Math.tan(11 * Math.PI / 180);
   camera.aspect = w / h;
@@ -342,17 +317,17 @@ export function draw(host, ex, t, { who: name = 'mujer', yaw = YAW, size, color 
   return true;
 }
 
-const loading = {};
-export function prepare(name) {
-  return loading[name] ??= (async () => {
+let loading;
+export function prepare() {
+  return loading ??= (async () => {
     try {
       if (!renderer) setup();
-      people[name] = await load(name);
+      who = await load();
     } catch (err) {
       // No WebGL or no model: the saved pictures stay on screen.
       console.warn('3D:', err.message);
       if (!renderer) failed = true;
-      else setTimeout(() => { delete loading[name]; }, 5000);
+      else setTimeout(() => { loading = null; }, 5000);
     }
   })();
 }

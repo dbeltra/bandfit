@@ -77,5 +77,5 @@ assert.deepEqual(clean(null).log, []);
 const sw = readFileSync(new URL('sw.js', import.meta.url), 'utf8');
 const files = new Function('addEventListener', `${sw}; return FILES;`)(() => {});
 for (const f of files) assert.ok(existsSync(new URL(f, import.meta.url)), `missing file: ${f}`);
-for (const e of [...exercises, ...warmups, breather]) assert.ok(files.includes(`img/mujer/${e.id}.webp`), `not offline: ${e.id}`);
+for (const e of [...exercises, ...warmups, breather]) assert.ok(files.includes(`img/${e.id}.webp`), `not offline: ${e.id}`);
 console.log(`ok: ${exercises.length} exercises`);

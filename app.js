@@ -167,8 +167,6 @@ function progressPage(view) {
         <div><dt>Semanas seguidas</dt><dd>${s.streak}</dd></div></dl>
       <label class="picker">Objetivo semanal
         <select data-goal>${[2, 3, 4, 5].map(n => `<option value="${n}"${n === store.goal ? ' selected' : ''}>${n} días</option>`).join('')}</select></label>
-      <label class="picker">Atleta
-        <select data-who>${['mujer', 'hombre'].map(n => `<option value="${n}"${n === store.who ? ' selected' : ''}>${n === 'mujer' ? 'Mujer' : 'Hombre'}</option>`).join('')}</select></label>
     </section>
     <section class="wide"><h2>Trofeos</h2><ul class="trophies">${trophies.map(t => {
       const won = store.won.includes(t.name) || t.of(s) >= t.need, e = byId[t.ex];
@@ -269,7 +267,6 @@ document.addEventListener('change', async e => {
     save({ targets });
   }
   if (t.dataset.goal !== undefined) { save({ goal: Number(t.value) }); paint(); main.querySelector('[data-goal]').focus(); }
-  if (t.dataset.who !== undefined) { save({ who: t.value }); paint(); main.querySelector('[data-who]').focus(); }
   const own = t.closest('[data-own]');
   if (own) {
     const key = t.type === 'color' ? 'color' : 'name', value = t.value.trim();
@@ -330,7 +327,7 @@ function tick(ms) {
       if (heroStep !== n || !hero.classList.contains(now.area)) {
         heroStep = n;
         hero.className = `hero ${now.area}`;
-        hero.querySelector('img').src = `img/${store.who}/${now.id}.webp`;
+        hero.querySelector('img').src = `img/${now.id}.webp`;
       }
       draw(hero.querySelector('.figure'), now, phase(ms));
     }

@@ -1,7 +1,7 @@
 import { byId, levels, steps, dayKey, target, mostReps } from './workouts.js';
 
 const KEY = 'bandfit';
-const empty = () => ({ log: [], level: 'normal', goal: 3, who: 'mujer', sound: true, warm: true, own: [], bands: {}, reps: {}, targets: {}, won: [], session: null });
+const empty = () => ({ log: [], level: 'normal', goal: 3, sound: true, warm: true, own: [], bands: {}, reps: {}, targets: {}, won: [], session: null });
 
 // Also the gate for imported files: keeps only fields and ids that the app knows.
 export function clean(raw) {
@@ -14,7 +14,6 @@ export function clean(raw) {
     .filter(w => w.done.length);
   if (Object.hasOwn(levels, raw.level)) s.level = raw.level;
   if ([2, 3, 4, 5].includes(raw.goal)) s.goal = raw.goal;
-  if (raw.who === 'hombre') s.who = 'hombre';
   s.sound = raw.sound !== false;
   s.warm = raw.warm !== false;
   // `own` are the bands the user has; `bands` says which one goes with each exercise.

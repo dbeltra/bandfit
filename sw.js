@@ -5,8 +5,8 @@ const EXERCISES = `sentadilla zancada puente talones sentadilla-banda curl-femor
   remo-inclinado jalon fondos pica curl-biceps patada-triceps extension-triceps press-hombros plancha encogimiento elevacion-piernas encogimiento-banda
   marcha talones-gluteo brazos-arriba inclinacion descanso`.split(/\s+/);
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'player.js', 'workouts.js', 'store.js', 'icons.js', 'figure.js', 'pose.js',
-  'body.js', 'three.js', 'mujer.glb', 'hombre.glb', 'exercises.js', 'rubik.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  'apple-touch-icon.png', ...EXERCISES.flatMap(id => [`img/mujer/${id}.webp`, `img/hombre/${id}.webp`])];
+  'body.js', 'three.js', 'maniqui.glb', 'exercises.js', 'rubik.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'apple-touch-icon.png', ...EXERCISES.map(id => `img/${id}.webp`)];
 
 addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => skipWaiting()));

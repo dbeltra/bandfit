@@ -11,6 +11,6 @@ App de entrenamiento con peso corporal y bandas elásticas. Se instala desde el 
 
 ## Créditos
 
-- Atletas 3D: [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) de Quaternius, CC0. `mujer.glb` y `hombre.glb` son versiones reducidas.
+- Maniquí 3D: [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) de Quaternius, CC0. `maniqui.glb` es el modelo sin animaciones y con los huesos renombrados.
 - three.js r188, licencia MIT (`three-LICENSE.txt`). `three.js` es un paquete con solo las partes que usa la app.
 - Fuente Rubik, licencia OFL (`rubik-OFL.txt`).

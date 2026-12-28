@@ -10,7 +10,7 @@ const stand = { hip: [95, 99], lean: 0, foot: [100, 178] };
 const low = { hip: [70, 140], lean: 33, curl: 6, nod: -25, foot: [100, 178] };
 const kneel = { hip: [100, 141], lean: 0, foot: [58, 177], toe: [-12, 2] };
 const bent = { hip: [78, 106], lean: 55, nod: -25, foot: [92, 178] };
-const supine = { hip: [100, 173], lean: -90, foot: [144, 178] };
+const supine = { hip: [100, 169], lean: -90, foot: [144, 178] };
 const top = { hip: [105, 147.3], lean: 74.3, nod: -12, hand: [147, 179], foot: [28, 169], toe: [6, 8] };
 const bottom = { hip: [108, 166], lean: 88, nod: -12, hand: [147, 179], foot: [28, 169], toe: [6, 8] };
 const forearms = { hip: [107.7, 160.6], lean: 84.6, nod: -8, hand: [173.8, 179], foot: [28, 169], toe: [6, 8] };
@@ -56,8 +56,8 @@ export const exercises = [
     ],
     mistake: 'Arquear la espalda arriba. Sube solo hasta donde llegues con los glúteos.',
     move: {
-      elbow: 0, palm: 'floor', reach: 0.24, a: { ...supine, hip: [92, 173], foot: [136, 178], hand: [91, 179] },
-      b: { hip: [87, 153], lean: -117.5, nod: 25, foot: [136, 178], hand: [91, 179] },
+      elbow: 0, palm: 'floor', reach: 0.24, a: { ...supine, hip: [92, 169], foot: [136, 178], hand: [91, 179] },
+      b: { hip: [87, 147], lean: -117.5, nod: 25, foot: [136, 178], hand: [91, 179] },
     },
   },
   {
@@ -175,7 +175,7 @@ export const exercises = [
     ],
     mistake: 'Mirar al frente. Mira al suelo para mantener el cuello recto.',
     move: {
-      knee: 0, elbow: 0, stance: 0.13, a: { hip: [96, 174], lean: 90, nod: -5, hand: [184, 178], foot: [16.5, 174], toe: [-12, 4] },
+      knee: 0, elbow: 0, stance: 0.13, a: { hip: [96, 174], lean: 90, nod: -5, hand: [184, 173], foot: [16.5, 174], toe: [-12, 4] },
       b: { hip: [96, 174], lean: 84, curl: -34, nod: -10, hand: [178, 140], foot: [19, 157], toe: [-12, 1] },
     },
   },
@@ -293,7 +293,7 @@ export const exercises = [
     ],
     mistake: 'Abrir los codos. Mantenlos cerca de las orejas.',
     move: {
-      free: 'arm', flare: 0.05, reach: 0.155, band: { to: [62, 182], wide: 0.2 }, a: { ...kneel, hand: [86, 89] }, b: { ...kneel, hand: [104, 53.4] },
+      free: 'arm', flare: 0.05, reach: 0.2, band: { to: [62, 182], wide: 0.2 }, a: { ...kneel, hand: [83, 86] }, b: { ...kneel, hand: [104, 53.4] },
     },
   },
   {
@@ -307,7 +307,7 @@ export const exercises = [
     ],
     mistake: 'Arquear la espalda. Aprieta los glúteos y el abdomen.',
     move: {
-      flare: 0.7, reach: 0.34, band: { to: [100, 184], wide: 0.28 }, a: { ...kneel, hand: [110, 95] }, b: { ...kneel, hand: [104, 53.4] },
+      flare: 0.7, reach: 0.34, band: { to: [100, 184], wide: 0.42 }, a: { ...kneel, hand: [110, 95] }, b: { ...kneel, hand: [104, 53.4] },
     },
   },
   {
@@ -350,7 +350,7 @@ export const exercises = [
     mistake: 'Despegar la zona lumbar. Baja menos las piernas o dobla las rodillas.',
     move: {
       free: 'leg', elbow: 0, palm: 'floor', reach: 0.24,
-      a: { hip: [96, 173], lean: -90, hand: [96, 179], foot: [175.5, 172], toe: [6, -10] }, b: { hip: [96, 173], lean: -90, hand: [96, 179], foot: [104, 94], toe: [-10, -6] },
+      a: { hip: [96, 169], lean: -90, hand: [96, 179], foot: [175.5, 172], toe: [6, -10] }, b: { hip: [96, 169], lean: -90, hand: [96, 179], foot: [104, 94], toe: [-10, -6] },
     },
   },
   {
