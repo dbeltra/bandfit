@@ -213,7 +213,7 @@ input[type=color]::-webkit-color-swatch { border: 1px solid #8a88a3; border-radi
 .tip { max-width: 24rem; }
 .count { font-size: 1.25rem; }
 .count b { font-size: 2.25rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
-#player .scene .next { position: absolute; top: 0; right: 0; width: 6.5rem; padding-bottom: .25rem; background: var(--tint, #fff); border-radius: .25rem; font-size: .75rem; }
+#player .scene .next { position: absolute; top: 0; right: 0; width: 6.5rem; padding-bottom: .25rem; background: var(--tint, #d6dce7); border-radius: .25rem; font-size: .75rem; }
 #player .scene .next .figure { position: static; height: 4.5rem; }
 .controls { display: flex; align-items: center; gap: 2rem; }
 .controls .big { width: 5rem; height: 5rem; background: var(--ink); color: #fff; }

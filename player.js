@@ -82,14 +82,13 @@ function enter(i) {
   run.half = false;
   run.gone = run.rep = 0;
   const s = step(), ex = byId[s.ex], rest = s.kind === 'rest', goal = ex.area ? targetText(ex.id, run.level) : '';
-  // The first step has nobody to rest, so it shows the exercise.
-  run.show = rest && i ? breather : ex;
+  run.show = rest ? breather : ex;
   run.reps = s.kind === 'work' ? targetOf(ex.id, run.level) : 0;
   run.pace = run.reps ? setSecs(ex, run.level) * 1000 / run.reps : 0;
   save({ session: { workout: run.workout, level: run.level, i, secs: run.secs, done: run.done } });
   box.className = `${ex.area ?? ''} ${s.kind}`;
   $('progress').value = i;
-  $('.scene').innerHTML = figure(run.show) + (run.show === breather ? `<span class="next">${figure(ex)}${goal}</span>` : '');
+  $('.scene').innerHTML = figure(run.show) + (rest ? `<span class="next">${figure(ex)}${goal}</span>` : '');
   const round = run.workout.rounds > 1 ? `Ronda ${s.round} de ${run.workout.rounds}` : '';
   $('.say').innerHTML = rest
     ? `<h1>${i ? 'Descansa' : 'Prepárate'}</h1><p>Después, ${ex.name.toLowerCase()}</p>`

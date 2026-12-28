@@ -381,7 +381,7 @@ export const warmups = [
   },
   {
     id: 'talones-gluteo', name: 'Talones al glúteo', tip: 'Lleva cada talón hacia atrás con las rodillas juntas.', period: 1500, turns: true,
-    move: { reach: 0.24, a: { ...stand, hand: [113, 72] }, b: { ...stand, foot: [58, 144], toe: [0, 12], foot2: [100, 178], hand: [116, 70] } },
+    move: { free: 'leg', reach: 0.24, a: { ...stand, hand: [113, 72] }, b: { ...stand, foot: [69, 104], toe: [-8, 9], foot2: [100, 178], hand: [116, 70] } },
   },
   {
     id: 'brazos-arriba', name: 'Brazos arriba', tip: 'Sube los brazos por delante y bájalos despacio.',
